@@ -13,6 +13,7 @@ namespace TourwebsiteFYP.Controllers
         private Demo_DevDBEntities _context = new Demo_DevDBEntities();
 
         //  INDEX 
+        [OutputCache(Duration = 600, VaryByParam = "none")]
         public ActionResult Index()
         {
             return View();

@@ -4,6 +4,30 @@
 
     // Five solid stars, used for both rating layers.
     const string Stars = "&#9733;&#9733;&#9733;&#9733;&#9733;";
+
+    // Generate WebP variant URL for local images (PNG/JPG → WebP)
+    string ToWebP(string url)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return null;
+        var u = url.Trim();
+        if (u.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+            u.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
+            u.StartsWith("//", StringComparison.OrdinalIgnoreCase))
+            return null;
+        u = u.Replace('\\', '/');
+        if (!u.StartsWith("~/"))
+            u = u.StartsWith("/") ? "~" + u : "~/" + u;
+        int dot = u.LastIndexOf('.');
+        if (dot > 0)
+            u = u.Substring(0, dot) + ".webp";
+        else
+            u += ".webp";
+        // Only return WebP URL if the physical file exists on disk
+        var webpPhysicalPath = Server.MapPath(u);
+        if (!System.IO.File.Exists(webpPhysicalPath))
+            return null;
+        return u.Replace(" ", "%20");
+    }
 }
 
 <style>
@@ -231,17 +255,22 @@
 
             <a href="@Url.Action("Details", "Product", new { id = item.ProductId })" class="hpr-card">
                 <div class="hpr-media">
-                    @*
-                      Products section is well below the fold — lazy loading
-                      + explicit dimensions prevent layout shift.
-                    *@
-                    <img src="@img"
-                         alt="@item.ProductName"
-                         class="nexvoy-image-loading"
-                         loading="lazy"
-                         decoding="async"
-                         width="400" height="190"
-                         onerror="this.onerror=null;this.src='/images/background.jpg';this.classList.remove('nexvoy-image-loading');" />
+                    @{
+                        var webpImg = ToWebP(img);
+                    }
+                    <picture>
+                        @if (!string.IsNullOrEmpty(webpImg))
+                        {
+                            <source srcset="@Url.Content(webpImg)" type="image/webp" />
+                        }
+                        <img src="@img"
+                             alt="@item.ProductName"
+                             class="nexvoy-image-loading"
+                             loading="lazy"
+                             decoding="async"
+                             width="400" height="190"
+                             onerror="this.onerror=null;this.src='/images/background.jpg';this.classList.remove('nexvoy-image-loading');" />
+                    </picture>
                     @if (!string.IsNullOrEmpty(item.StockStatus))
                     {
                         <span class="hpr-stock @stockClass">@item.StockStatus</span>

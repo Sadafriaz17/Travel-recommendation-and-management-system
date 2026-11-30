@@ -132,6 +132,11 @@
             grid-row: 1 / 3;
         }
 
+        /* Desktop: show only first 5 tiles (original design preserved) */
+        .pkg-gallery-item:nth-child(n+6) {
+            display: none;
+        }
+
         /* View All overlay on the last gallery tile */
         .pkg-gallery-viewall-btn {
             position: absolute;
@@ -689,6 +694,29 @@
             }
         }
 
+        /* Mobile (max-width: 767px): show all package images */
+        @@media (max-width: 767px) {
+            .pkg-gallery-item:nth-child(n+6) {
+                display: block;
+            }
+
+            .pkg-gallery {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 0.75rem;
+                height: auto;
+            }
+
+            .pkg-gallery-item {
+                height: 140px;
+            }
+
+            .pkg-gallery-item.pkg-gallery-center {
+                grid-column: 1 / 3;
+                grid-row: auto;
+                height: 200px;
+            }
+        }
+
         /*  REVIEWS  */
         .pkg-reviews-list { display: flex; flex-direction: column; gap: 1rem; }
 
@@ -762,18 +790,17 @@
 
     <!-- GALLERY -->
     <div class="pkg-gallery">
-        @for (int i = 0; i < 5; i++)
+        @for (int i = 0; i < resolvedImageUrls.Count; i++)
         {
-            int imgIndex = i < resolvedImageUrls.Count ? i : resolvedImageUrls.Count - 1;
-            string imgUrl = resolvedImageUrls[imgIndex];
-            bool isLastTile = (i == 4);
+            string imgUrl = resolvedImageUrls[i];
+            bool isLastTile = (i == resolvedImageUrls.Count - 1);
             string cssClass = i == 2 ? "pkg-gallery-item pkg-gallery-center" : "pkg-gallery-item";
 
-            <div class="@cssClass" onclick="openLightbox(@imgIndex)">
+            <div class="@cssClass" onclick="openLightbox(@i)">
                 <img src="@imgUrl" alt="@Model.PackageName" class="nexvoy-image-loading"
-                     @(imgIndex == 0 ? "fetchpriority=\"high\" loading=\"eager\"" : "loading=\"lazy\" decoding=\"async\"")
+                     @(i == 0 ? "fetchpriority=\"high\" loading=\"eager\"" : "loading=\"lazy\" decoding=\"async\"")
                      onerror="this.onerror=null;this.src='@Url.Content("~/images/no-image.jpg")';this.classList.remove('nexvoy-image-loading');" />
-                @if (isLastTile)
+                @if (isLastTile && resolvedImageUrls.Count > 1)
                 {
                     <button type="button" class="pkg-gallery-viewall-btn" onclick="event.stopPropagation(); openViewAllModal();">
                         <i class="fas fa-images"></i>

@@ -1,8 +1,34 @@
 @model IEnumerable<TourwebsiteFYP.DB_data_models.Destination>
 @{
     Layout = null;
-}
 
+    // Generate WebP variant URL for local images (PNG/JPG → WebP)
+    string ToWebP(string url)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return null;
+        var u = url.Trim();
+        // External URLs: return as-is (do not convert)
+        if (u.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+            u.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
+            u.StartsWith("//", StringComparison.OrdinalIgnoreCase))
+            return null;
+        // Normalise slashes
+        u = u.Replace('\\', '/');
+        if (!u.StartsWith("~/"))
+            u = u.StartsWith("/") ? "~" + u : "~/" + u;
+        // Replace extension with .webp
+        int dot = u.LastIndexOf('.');
+        if (dot > 0)
+            u = u.Substring(0, dot) + ".webp";
+        else
+            u += ".webp";
+        // Only return WebP URL if the physical file exists on disk
+        var webpPhysicalPath = Server.MapPath(u);
+        if (!System.IO.File.Exists(webpPhysicalPath))
+            return null;
+        return u.Replace(" ", "%20");
+    }
+}
 <style>
     /* ── HOMEPAGE DESTINATIONS ─────────────────────────────────────── */
     .hpd-grid {
@@ -169,11 +195,20 @@
             *@
             var isFirst = (idx == 1);
             <a href="@Url.Action("Details", "Destination", new { id = item.DestinationId })" class="hpd-card">
-                <img src="@Url.Content(item.Image ?? "")"
-                     alt="@item.Name"
-                     class="nexvoy-image-loading"
-                     @(isFirst ? "fetchpriority=\"high\" loading=\"eager\"" : "loading=\"lazy\" decoding=\"async\"")
-                     onerror="this.onerror=null;this.src='/images/background.jpg';this.classList.remove('nexvoy-image-loading');" />
+                <picture>
+                    @{ var webpImg = ToWebP(item.Image); }
+                    @if (!string.IsNullOrEmpty(webpImg))
+                    {
+                        <source srcset="@Url.Content(webpImg)" type="image/webp" />
+                    }
+                    <img
+                             src="@Url.Content(item.Image ?? "")"
+                             alt="@item.Name"
+                             class="nexvoy-image-loading"
+                             @(isFirst ? "fetchpriority=\"high\" loading=\"eager\"" : "loading=\"lazy\" decoding=\"async\"")
+                             width="400" height="320"
+                             onerror="this.onerror=null;this.src='/images/background.jpg';this.classList.remove('nexvoy-image-loading');" />
+                </picture>
                 <span class="hpd-scrim"></span>
 
                 @if (item.Price.HasValue && item.Price.Value > 0)
