@@ -1,4 +1,4 @@
-﻿@{
+@{
     Layout = "~/Views/Shared/_Layout.cshtml";
     ViewBag.Title = "Dashboard";
     ViewBag.ActivePage = "Dashboard";
@@ -551,24 +551,29 @@
     }
 
     /* Responsive */
-    @@media (max-width: 1200px) {
+    @@media (max-width: 1024px) {
         .stats-grid { grid-template-columns: repeat(2, 1fr); }
         .recommendations-grid { grid-template-columns: repeat(2, 1fr); }
+        .two-col-grid { grid-template-columns: 1fr; }
     }
 
-    @@media (max-width: 900px) {
-        .two-col-grid { grid-template-columns: 1fr; }
+    @@media (max-width: 768px) {
         .quick-actions { grid-template-columns: repeat(2, 1fr); }
         .quick-stats-footer { grid-template-columns: repeat(2, 1fr); }
+        .welcome-title { font-size: clamp(24px, 5vw, 32px); }
     }
 
-    @@media (max-width: 600px) {
+    @@media (max-width: 480px) {
         .stats-grid { grid-template-columns: 1fr; }
         .recommendations-grid { grid-template-columns: 1fr; }
         .quick-actions { grid-template-columns: 1fr; }
         .quick-stats-footer { grid-template-columns: 1fr; }
-        .welcome-title { font-size: 28px; }
         .data-table th, .data-table td { padding: 10px 12px; }
+    }
+
+    @@media (max-width: 360px) {
+        .stat-card { padding: 16px; }
+        .chart-wrap { height: 220px; }
     }
 
     /* Animations */
@@ -653,7 +658,7 @@
             </span>
             <a href="#" class="btn-link">View All <i class="bi bi-arrow-right"></i></a>
         </div>
-        <div class="panel-body" style="padding: 0;">
+        <div class="panel-body" style="padding: 0; overflow-x: auto; -webkit-overflow-scrolling: touch;">
             <table class="data-table">
                 <thead>
                     <tr>
@@ -706,7 +711,7 @@
             </span>
             <a href="#" class="btn-link">View All <i class="bi bi-arrow-right"></i></a>
         </div>
-        <div class="panel-body" style="padding: 0;">
+        <div class="panel-body" style="padding: 0; overflow-x: auto; -webkit-overflow-scrolling: touch;">
             <table class="data-table">
                 <thead>
                     <tr>
@@ -835,7 +840,9 @@
 
             var monthlySpending = [1200, 0, 0, 950, 0, 2100, 0, 0, 0, 1640, 0, 0];
 
-            var ctx = document.getElementById('spendingChart').getContext('2d');
+            var canvas = document.getElementById('spendingChart');
+            if (!canvas || typeof Chart === 'undefined') return;
+            var ctx = canvas.getContext('2d');
 
             var gradient = ctx.createLinearGradient(0, 0, 0, 300);
             gradient.addColorStop(0, 'rgba(0, 221, 180, 0.4)');
@@ -859,7 +866,7 @@
                 },
                 options: {
                     responsive: true,
-                    maintainAspectRatio: true,
+                    maintainAspectRatio: false,
                     plugins: {
                         legend: { display: false },
                         tooltip: {

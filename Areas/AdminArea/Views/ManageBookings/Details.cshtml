@@ -36,7 +36,8 @@
         <h5 class="mb-3">Items Booked</h5>
         @if (Model.BookingDetails != null && Model.BookingDetails.Any())
         {
-            <table class="table table-bordered table-striped">
+            <div class="admin-table-wrap">
+                <table class="table table-bordered table-striped">
                 <thead class="table-secondary">
                     <tr>
                         <th>Package or Product</th>
@@ -66,6 +67,7 @@
                     </tr>
                 </tfoot>
             </table>
+            </div>
         }
         else
         {

@@ -1,4 +1,4 @@
-@* CART - Views/Cart/Index.cshtml *@
+﻿@* CART - Views/Cart/Index.cshtml *@
 @model IEnumerable<TourwebsiteFYP.DB_data_models.Cart>
 @using TourwebsiteFYP.Helpers
 
@@ -326,7 +326,13 @@
 
 <section class="hero-wrapper hero-inner">
     <div class="hero-content">
-        <div class="hero-eyebrow"><i class="fas fa-shopping-cart"></i> Shopping Cart</div>
+        @{
+            ViewBag.HeroCrumbs = new object[] {
+                new { Name = "Home", Url = "/" },
+                new { Name = "Cart", Url = (string)null }
+            };
+        }
+        @Html.Partial("~/Views/Shared/_HeroBreadcrumb.cshtml")
         <h1>Your Cart</h1>
         <p>Review your selected items before checking out.</p>
     </div>

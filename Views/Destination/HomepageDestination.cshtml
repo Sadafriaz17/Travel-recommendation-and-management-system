@@ -155,11 +155,25 @@
 <div class="hpd-grid">
     @if (Model != null && Model.Any())
     {
+        int idx = 0;
         foreach (var item in Model.Take(6))
         {
+            idx++;
+            @*
+              Image loading strategy:
+              - First card: eager + fetchpriority="high" (above-the-fold on desktop)
+              - Cards 2-6: lazy + decoding="async" (below-the-fold)
+              The .nexvoy-image-loading class adds a shimmer until the image loads.
+              The layout wrapper (.hpd-card) already has a fixed height=320px,
+              so the slot does not shift when the image arrives.
+            *@
+            var isFirst = (idx == 1);
             <a href="@Url.Action("Details", "Destination", new { id = item.DestinationId })" class="hpd-card">
-                <img src="@Url.Content(item.Image ?? "")" alt="@item.Name" loading="lazy"
-                     onerror="this.src='/images/background.jpg'" />
+                <img src="@Url.Content(item.Image ?? "")"
+                     alt="@item.Name"
+                     class="nexvoy-image-loading"
+                     @(isFirst ? "fetchpriority=\"high\" loading=\"eager\"" : "loading=\"lazy\" decoding=\"async\"")
+                     onerror="this.onerror=null;this.src='/images/background.jpg';this.classList.remove('nexvoy-image-loading');" />
                 <span class="hpd-scrim"></span>
 
                 @if (item.Price.HasValue && item.Price.Value > 0)

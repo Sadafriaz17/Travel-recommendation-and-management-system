@@ -1,4 +1,4 @@
-﻿using System.Linq;
+using System.Linq;
 using System.Web;
 using System.Web.Mvc;
 
@@ -27,10 +27,10 @@ namespace TourwebsiteFYP.Filter
 
         public override void OnActionExecuting(ActionExecutingContext filterContext)
         {
-            var session = HttpContext.Current.Session;
+            var session = filterContext.HttpContext?.Session;
 
             // Not logged in  handled by SessionAuthFilter; redirect to login.
-            if (session["UserId"] == null)
+            if (session == null || session["UserId"] == null)
             {
                 filterContext.Result = new RedirectResult("/Login/Index");
                 return;

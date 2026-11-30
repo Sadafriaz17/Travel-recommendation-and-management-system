@@ -260,12 +260,13 @@
 
 <section class="hero-wrapper hero-inner">
     <div class="hero-content">
-        <div class="hero-breadcrumb">
-            <a href="@Url.Action("Index", "Home")">Home</a>
-            <i class="fas fa-chevron-right"></i>
-            <span>AI Packing Assistant</span>
-        </div>
-        <div class="hero-eyebrow"><i class="fas fa-sparkles"></i> Powered by AI</div>
+        @{
+            ViewBag.HeroCrumbs = new object[] {
+                new { Name = "Home", Url = Url.Action("Index", "Home") },
+                new { Name = "AI Packing Assistant", Url = (string)null }
+            };
+        }
+        @Html.Partial("~/Views/Shared/_HeroBreadcrumb.cshtml")
         <h1>Smart Packing Assistant</h1>
         <p>
             Tell us about your trip and get a personalised packing checklist
@@ -339,12 +340,13 @@
                                placeholder="e.g. Podgorica"
                                maxlength="100"
                                value="@prefillCity"
+                               autocomplete="address-level2"
                                required />
                     </div>
 
                     <div class="ai-field">
                         <label for="Country">Country *</label>
-                        <select id="Country" name="Country" required>
+                        <select id="Country" name="Country" autocomplete="country-name" required>
                             <option value="">Select country</option>
 
                             @if (prefillCountryKnown)
@@ -368,7 +370,7 @@
 
                     <div class="ai-field">
                         <label for="TripType">Trip Type *</label>
-                        <select id="TripType" name="TripType" required>
+                        <select id="TripType" name="TripType" autocomplete="off" required>
                             <option value="">Select trip type</option>
                             @foreach (var t in tripTypeOptions)
                             {
@@ -380,13 +382,13 @@
                     <div class="ai-field">
                         <label for="StartDate">Start Date *</label>
                         <input type="date" id="StartDate" name="StartDate"
-                               value="@prefillStart" required />
+                               value="@prefillStart" autocomplete="off" required />
                     </div>
 
                     <div class="ai-field">
                         <label for="EndDate">End Date *</label>
                         <input type="date" id="EndDate" name="EndDate"
-                               value="@prefillEnd" required />
+                               value="@prefillEnd" autocomplete="off" required />
                     </div>
 
                     <div class="ai-field">
@@ -397,6 +399,7 @@
                                min="1" max="60"
                                value="@(prefillDays > 0 ? prefillDays : 7)"
                                readonly
+                               autocomplete="off"
                                style="background:#f9fafb;cursor:not-allowed;" />
                     </div>
                 </div>
@@ -417,6 +420,8 @@
                             </button>
                             <input type="number" id="Adults" name="Adults" value="1"
                                    min="0" max="20" data-min="0" data-max="20"
+                                   aria-label="Number of adults"
+                                   autocomplete="off"
                                    style="width:36px;text-align:center;border:none;
                                           background:transparent;font-weight:700;font-size:.95rem;" />
                             <button type="button" class="counter-btn"
@@ -435,6 +440,8 @@
                             </button>
                             <input type="number" id="Children" name="Children" value="0"
                                    min="0" max="20" data-min="0" data-max="20"
+                                   aria-label="Number of children"
+                                   autocomplete="off"
                                    style="width:36px;text-align:center;border:none;
                                           background:transparent;font-weight:700;font-size:.95rem;" />
                             <button type="button" class="counter-btn"
@@ -453,6 +460,8 @@
                             </button>
                             <input type="number" id="Seniors" name="Seniors" value="0"
                                    min="0" max="20" data-min="0" data-max="20"
+                                   aria-label="Number of seniors"
+                                   autocomplete="off"
                                    style="width:36px;text-align:center;border:none;
                                           background:transparent;font-weight:700;font-size:.95rem;" />
                             <button type="button" class="counter-btn"
@@ -469,7 +478,7 @@
                         <label for="AgeGroup">
                             Age Group <span style="color:#9ca3af;">(optional)</span>
                         </label>
-                        <select id="AgeGroup" name="AgeGroup">
+                        <select id="AgeGroup" name="AgeGroup" autocomplete="off">
                             <option value="">Let the AI decide</option>
                             @foreach (var a in ageGroupOptions)
                             {
@@ -488,7 +497,7 @@
                         <label for="PackingPreference">
                             Packing Preference <span style="color:#9ca3af;">(optional)</span>
                         </label>
-                        <select id="PackingPreference" name="PackingPreference">
+                        <select id="PackingPreference" name="PackingPreference" autocomplete="off">
                             <option value="">Let the AI decide</option>
                             @foreach (var p in packingPrefOptions)
                             {
@@ -519,7 +528,7 @@
                         <label for="Transportation">
                             Transportation <span style="color:#9ca3af;">(optional)</span>
                         </label>
-                        <select id="Transportation" name="Transportation">
+                        <select id="Transportation" name="Transportation" autocomplete="off">
                             <option value="">Not specified</option>
                             @foreach (var t in transportOptions)
                             {
@@ -532,7 +541,7 @@
                         <label for="Accommodation">
                             Accommodation <span style="color:#9ca3af;">(optional)</span>
                         </label>
-                        <select id="Accommodation" name="Accommodation">
+                        <select id="Accommodation" name="Accommodation" autocomplete="off">
                             <option value="">Not specified</option>
                             @foreach (var a in accomOptions)
                             {
@@ -556,7 +565,7 @@
                         @foreach (var act in activityOptions)
                         {
                             <label class="ai-chip-opt" data-activity="@act">
-                                <input type="checkbox" value="@act" /> @act
+                                <input type="checkbox" name="Activities" value="@act" /> @act
                             </label>
                         }
                     </div>
@@ -570,6 +579,8 @@
                     <textarea id="SpecialNeeds"
                               name="SpecialNeeds"
                               placeholder="e.g. wheelchair access, dietary restrictions, medication needs..."
+                              aria-label="Special needs or notes"
+                              autocomplete="off"
                               maxlength="500"></textarea>
                 </div>
 
@@ -591,7 +602,7 @@
                         <label for="ClimateZone">
                             Climate Zone <span style="color:#9ca3af;">(optional — leave blank to auto-detect from weather)</span>
                         </label>
-                        <select id="ClimateZone" name="ClimateZone">
+                        <select id="ClimateZone" name="ClimateZone" autocomplete="off">
                             <option value="">Auto-detect</option>
                             @foreach (var c in climateOptions)
                             {
@@ -609,12 +620,13 @@
                                    id="Temperature"
                                    name="Temperature"
                                    min="-50" max="50" step="0.5"
+                                   autocomplete="off"
                                    value="@temperatureValue" />
                         </div>
 
                         <div class="ai-field">
                             <label for="Budget">Budget</label>
-                            <select id="Budget" name="Budget">
+                            <select id="Budget" name="Budget" autocomplete="off">
                                 <option value="">Not specified</option>
                                 <option value="Budget" @(prefillBudget == "Budget" ? "selected" : "")>Budget</option>
                                 <option value="Mid-range" @(prefillBudget == "Mid-range" ? "selected" : "")>Mid-range</option>
@@ -624,7 +636,7 @@
 
                         <div class="ai-field">
                             <label for="Region">Region</label>
-                            <select id="Region" name="Region">
+                            <select id="Region" name="Region" autocomplete="off">
                                 <option value="">Anywhere</option>
                                 <option value="africa" @(prefillRegion == "africa" ? "selected" : "")>Africa</option>
                                 <option value="asia" @(prefillRegion == "asia" ? "selected" : "")>Asia</option>
@@ -711,4 +723,34 @@
 
 @section Scripts {
     <script src="@Url.Content("~/Scripts/ai-packing.js")"></script>
+
+    <script>
+        // ── Render AI warm-up ping ──────────────────────────────────────────────
+        // Fire-and-forget: wake the Render.com free-tier APIs when the user lands
+        // on this page so they are warm by the time the form is submitted.
+        // Uses a 10-second timeout. Never blocks the page or shows an error.
+        (function () {
+            var PACKING_API = 'https://nexvoy-packing-assistant-api.onrender.com/health';
+            var TOUR_API    = 'https://nexvoy-api.onrender.com/health';
+
+            function ping(url) {
+                try {
+                    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+                    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 10000) : null;
+                    fetch(url, {
+                        method: 'GET',
+                        mode: 'no-cors',
+                        signal: ctrl ? ctrl.signal : undefined
+                    }).then(function () {
+                        if (timer) clearTimeout(timer);
+                    }).catch(function () {
+                        if (timer) clearTimeout(timer);
+                    });
+                } catch (e) { /* ignore */ }
+            }
+
+            ping(PACKING_API);
+            ping(TOUR_API);
+        })();
+    </script>
 }

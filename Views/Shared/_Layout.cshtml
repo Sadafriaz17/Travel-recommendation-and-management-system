@@ -5,19 +5,55 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>@ViewBag.Title - NEXVOY</title>
 
+    @* Preconnect to external origins early so DNS + TLS handshakes happen in parallel *@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" />
+    <link rel="preconnect" href="https://images.unsplash.com" />
+
+    @*
+        Google Fonts: load asynchronously to avoid render-blocking.
+        The <noscript> fallback ensures the font still loads when JS is off.
+        The inline onload trick is the standard non-render-blocking approach.
+    *@
+    <link rel="preload"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+          as="style"
+          onload="this.onload=null;this.rel='stylesheet'" />
+    <noscript>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    </noscript>
+
+    @*
+        Font Awesome: load asynchronously.
+        Icons are decorative/enhancement, never LCP — deferring is safe.
+    *@
+    <link rel="preload"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+          as="style"
+          onload="this.onload=null;this.rel='stylesheet'" />
+    <noscript>
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    </noscript>
+
+    @* Preload the hero background image (LCP element) so it starts downloading immediately *@
+    <link rel="preload" as="image" fetchpriority="high"
+          href="/Images/background.webp"
+          imagesrcset="/Images/background-800.webp 800w, /Images/background.webp 1400w"
+          imagesizes="100vw" />
 
     <style>
+        /*
+          Critical: define the font-main var immediately with system fallbacks.
+          Inter will cascade in once the async stylesheet loads.
+         */
         :root {
-            --font-main: 'Inter', sans-serif;
+            --font-main: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             --text-dark: #1a1a1a;
-            --text-muted: #6b7280;
+            --text-muted: #4b5563;
             --bg-body: #f8f9fa;
             --bg-white: #ffffff;
             --bg-dark: #1a1a1a;
@@ -117,21 +153,44 @@
             gap: 1.85rem;
         }
 
-            .nav-links a {
-                color: rgba(255, 255, 255, 0.7);
-                font-size: 0.9rem;
-                font-weight: 500;
-                white-space: nowrap;
+        .nav-menu {
+            display: contents;
+        }
+
+        .mobile-nav-toggle {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 44px;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 8px;
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+            font-size: 1.15rem;
+            cursor: pointer;
+        }
+
+            .mobile-nav-toggle:focus-visible {
+                outline: 2px solid #fff;
+                outline-offset: 3px;
             }
 
-                .nav-links a:hover,
-                .nav-links a.nav-active {
-                    color: #fff;
-                }
+        .nav-links a {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.9rem;
+            font-weight: 500;
+            white-space: nowrap;
+        }
 
-                .nav-links a.nav-active {
-                    font-weight: 600;
-                }
+            .nav-links a:hover,
+            .nav-links a.nav-active {
+                color: #fff;
+            }
+
+            .nav-links a.nav-active {
+                font-weight: 600;
+            }
 
         /*  NAV DROPDOWN (More menu)  */
         .nav-dropdown {
@@ -238,9 +297,9 @@
                 font-weight: 600;
             }
 
-            .nav-dropdown-menu a.nav-active i {
-                color: #1a1a1a;
-            }
+                .nav-dropdown-menu a.nav-active i {
+                    color: #1a1a1a;
+                }
 
         .nav-actions {
             display: flex;
@@ -340,7 +399,9 @@
             position: relative;
             width: 100%;
             min-height: 85vh;
-            background-image: url('/images/background.jpg');
+            background-color: #0f172a;
+            background-image: url('/Images/background.jpg');
+            background-image: image-set(url('/Images/background.webp') type('image/webp'), url('/Images/background.jpg') type('image/jpeg'));
             background-size: cover;
             background-position: center;
             background-repeat: no-repeat;
@@ -352,13 +413,19 @@
             padding-bottom: 60px;
         }
 
-            .hero-wrapper::before {
-                content: '';
-                position: absolute;
-                inset: 0;
-                background: linear-gradient(to bottom, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0.6) 100%);
-                pointer-events: none;
+        @@media (max-width: 768px) {
+            .hero-wrapper {
+                background-image: url('/Images/background-800.webp');
             }
+        }
+
+        .hero-wrapper::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0.6) 100%);
+            pointer-events: none;
+        }
 
         .hero-content {
             position: relative;
@@ -450,6 +517,58 @@
                 color: #fff;
                 font-weight: 600;
             }
+
+        /* ── _HeroBreadcrumb partial (semantic nav/ol version) ── */
+        .hero-crumb-nav {
+            margin-bottom: 1.5rem;
+        }
+
+        .hero-crumb-list {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: nowrap;
+            gap: 0.4rem;
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            font-size: 0.88rem;
+            text-shadow: 0 1px 4px rgba(0,0,0,0.55);
+        }
+
+        .hero-crumb-item {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            white-space: nowrap;
+        }
+
+        .hero-crumb-link {
+            color: rgba(255,255,255,0.72);
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+            .hero-crumb-link:hover {
+                color: #fff;
+                text-decoration: none;
+            }
+
+        .hero-crumb-sep {
+            font-size: 0.55rem;
+            color: rgba(255,255,255,0.5);
+        }
+
+        .hero-crumb-current {
+            color: #fff;
+            font-weight: 700;
+            max-width: 220px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: inline-block;
+            vertical-align: middle;
+        }
 
         .hero-meta {
             display: flex;
@@ -686,7 +805,7 @@
         }
 
             .footer-col ul li a {
-                color: rgba(255,255,255,0.5);
+                color: rgba(255,255,255,0.82);
                 font-size: 0.9rem;
                 transition: 0.2s;
             }
@@ -696,7 +815,7 @@
                 }
 
         .footer-col p {
-            color: rgba(255,255,255,0.5);
+            color: rgba(255,255,255,0.82);
             font-size: 0.9rem;
             line-height: 1.6;
             margin-bottom: 1.5rem;
@@ -733,7 +852,7 @@
             }
 
                 .newsletter-form input::placeholder {
-                    color: #666;
+                    color: #b0b5bd;
                 }
 
             .newsletter-form button {
@@ -758,11 +877,11 @@
                 width: 36px;
                 height: 36px;
                 border-radius: 50%;
-                border: 1px solid rgba(255,255,255,0.1);
+                border: 1px solid rgba(255,255,255,0.22);
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                color: rgba(255,255,255,0.5);
+                color: rgba(255,255,255,0.8);
                 transition: 0.2s;
             }
 
@@ -776,7 +895,7 @@
             text-align: center;
             padding-top: 2rem;
             font-size: 0.8rem;
-            color: rgba(255,255,255,0.2);
+            color: rgba(255,255,255,0.72);
         }
 
         @@media (max-width: 1024px) {
@@ -784,12 +903,150 @@
                 grid-template-columns: 1fr 1fr;
                 gap: 3rem;
             }
+
+            body.mobile-nav-open {
+                overflow: hidden;
+            }
+
+            #site-header {
+                padding: 1rem;
+            }
+
+                #site-header .mobile-nav-toggle {
+                    display: inline-flex;
+                }
+
+                #site-header .nav-menu {
+                    position: absolute;
+                    top: 100%;
+                    left: 1rem;
+                    right: 1rem;
+                    display: none;
+                    flex-direction: column;
+                    align-items: stretch;
+                    gap: 0.75rem;
+                    max-height: calc(100vh - 5rem);
+                    overflow-y: auto;
+                    overflow-x: hidden;
+                    overscroll-behavior: contain;
+                    padding: 1rem;
+                    border: 1px solid rgba(255,255,255,0.12);
+                    border-radius: 12px;
+                    background: #1a1a1a;
+                    box-shadow: 0 12px 35px rgba(0,0,0,0.25);
+                    z-index: 1100;
+                }
+
+                    #site-header .nav-menu.open {
+                        display: flex;
+                    }
+
+                #site-header .nav-links {
+                    flex-direction: column;
+                    align-items: stretch;
+                    gap: 0.25rem;
+                    width: 100%;
+                }
+
+                    #site-header .nav-links a,
+                    #site-header .nav-dropdown-toggle {
+                        display: flex;
+                        align-items: center;
+                        width: 100%;
+                        min-height: 44px;
+                        padding: 0.55rem 0.75rem;
+                        text-align: left;
+                        white-space: normal;
+                    }
+
+                #site-header .nav-dropdown-toggle {
+                    justify-content: space-between;
+                }
+
+                #site-header .nav-dropdown:hover .nav-dropdown-menu {
+                    opacity: 1;
+                    visibility: visible;
+                    transform: none;
+                }
+
+                #site-header .nav-dropdown:not(.open):hover .nav-dropdown-menu {
+                    display: none;
+                }
+
+                #site-header .nav-dropdown-menu {
+                    position: static;
+                    display: none;
+                    width: 100%;
+                    min-width: 0;
+                    max-width: 100%;
+                    margin-top: 0.35rem;
+                    padding: 0.4rem;
+                    border-radius: 12px;
+                    box-shadow: none;
+                    opacity: 1;
+                    visibility: visible;
+                    transform: none;
+                }
+
+                #site-header .nav-dropdown.open .nav-dropdown-menu {
+                    display: block;
+                    transform: none;
+                }
+
+                #site-header .nav-dropdown-menu a {
+                    min-height: 44px;
+                    padding: 0.65rem 0.85rem;
+                }
+
+                #site-header .nav-actions {
+                    flex-wrap: wrap;
+                    align-items: center;
+                    width: 100%;
+                    gap: 0.75rem;
+                    padding-top: 0.75rem;
+                    border-top: 1px solid rgba(255,255,255,0.15);
+                }
+
+                    #site-header .nav-actions .btn-outline-light {
+                        min-height: 44px;
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                    }
+
+                #site-header .user-menu {
+                    flex: 1 1 100%;
+                    width: 100%;
+                }
+
+                #site-header .user-dropdown {
+                    position: static;
+                    display: none;
+                    width: 100%;
+                    min-width: 0;
+                    max-width: 100%;
+                    margin-top: 0.65rem;
+                    padding: 0.5rem;
+                    background: #fff;
+                    border-radius: 12px;
+                    box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+                    opacity: 1;
+                    visibility: visible;
+                    transform: none;
+                }
+
+                    #site-header .user-dropdown.open {
+                        display: block;
+                    }
+
+                    #site-header .user-dropdown a {
+                        min-height: 44px;
+                        padding: 0.65rem 0.9rem;
+                        white-space: nowrap;
+                    }
         }
 
         @@media (max-width: 768px) {
-            #site-header .nav-links, #site-header .nav-actions {
-                display: none;
-            }
 
             .hero-search {
                 background: transparent;
@@ -819,11 +1076,11 @@
                 padding-bottom: 60px;
             }
 
-            .hero-wrapper.hero-inner {
-                min-height: 55vh;
-                padding-top: 120px;
-                padding-bottom: 60px;
-            }
+                .hero-wrapper.hero-inner {
+                    min-height: 55vh;
+                    padding-top: 120px;
+                    padding-bottom: 60px;
+                }
 
             .hero-content {
                 margin-bottom: 1.75rem;
@@ -832,6 +1089,15 @@
             .hero-eyebrow {
                 font-size: 0.66rem;
                 letter-spacing: 0.1em;
+            }
+
+            .hero-crumb-list {
+                font-size: 0.78rem;
+                gap: 0.3rem;
+            }
+
+            .hero-crumb-current {
+                max-width: 160px;
             }
 
             .hero-actions {
@@ -879,6 +1145,7 @@
                 flex-direction: column;
                 align-items: flex-start;
             }
+        }
 
         /* CART DRAWER */
         .cart-drawer-overlay {
@@ -891,10 +1158,10 @@
             transition: 0.3s ease;
         }
 
-        .cart-drawer-overlay.open {
-            opacity: 1;
-            visibility: visible;
-        }
+            .cart-drawer-overlay.open {
+                opacity: 1;
+                visibility: visible;
+            }
 
         .cart-drawer {
             position: fixed;
@@ -912,9 +1179,9 @@
             box-shadow: -5px 0 25px rgba(0,0,0,0.1);
         }
 
-        .cart-drawer.open {
-            transform: translateX(0);
-        }
+            .cart-drawer.open {
+                transform: translateX(0);
+            }
 
         .cart-drawer-header {
             display: flex;
@@ -924,11 +1191,11 @@
             border-bottom: 1px solid #e5e7eb;
         }
 
-        .cart-drawer-header h3 {
-            font-size: 1.25rem;
-            font-weight: 700;
-            margin: 0;
-        }
+            .cart-drawer-header h3 {
+                font-size: 1.25rem;
+                font-weight: 700;
+                margin: 0;
+            }
 
         .cart-drawer-close {
             background: none;
@@ -958,18 +1225,18 @@
             border-bottom: 1px solid #f3f4f6;
         }
 
-        .cart-drawer-item:last-child {
-            margin-bottom: 0;
-            padding-bottom: 0;
-            border-bottom: none;
-        }
+            .cart-drawer-item:last-child {
+                margin-bottom: 0;
+                padding-bottom: 0;
+                border-bottom: none;
+            }
 
-        .cart-drawer-item img {
-            width: 70px;
-            height: 70px;
-            object-fit: cover;
-            border-radius: 8px;
-        }
+            .cart-drawer-item img {
+                width: 70px;
+                height: 70px;
+                object-fit: cover;
+                border-radius: 8px;
+            }
 
         .cart-drawer-item-info {
             flex: 1;
@@ -1006,7 +1273,7 @@
             font-weight: 600;
             text-decoration: none;
         }
-        
+
         .cart-nav-btn {
             position: relative;
         }
@@ -1023,92 +1290,209 @@
             border-radius: 10px;
             line-height: 1;
         }
+
+        .nexvoy-image-loading {
+            background-color: #f3f4f6;
+            background-image: linear-gradient(90deg, #f3f4f6 0%, #e5e7eb 50%, #f3f4f6 100%);
+            background-size: 200% 100%;
+            animation: nexvoy-image-shimmer 1.25s ease-in-out infinite;
+        }
+
+        .nexvoy-image-error {
+            background-color: #f3f4f6;
+            background-image: none;
+            animation: none;
+        }
+
+        @@keyframes nexvoy-image-shimmer {
+            from {
+                background-position: 100% 0;
+            }
+
+            to {
+                background-position: -100% 0;
+            }
+        }
+
+        @@media (prefers-reduced-motion: reduce) {
+            .nexvoy-image-loading {
+                background-image: none;
+                animation: none;
+            }
+        }
+
+        /* ── SKELETON CARD SYSTEM ──────────────────────────────────────────────
+           Provides shimmer placeholders for image-heavy card sections.
+           These are only visible for the brief moment before images load.
+        ─────────────────────────────────────────────────────────────────────── */
+        .nv-skeleton {
+            background: #f3f4f6;
+            background-image: linear-gradient(90deg, #f3f4f6 0%, #e5e7eb 40%, #f3f4f6 80%);
+            background-size: 200% 100%;
+            animation: nexvoy-image-shimmer 1.4s ease-in-out infinite;
+            border-radius: 6px;
+        }
+
+        @@media (prefers-reduced-motion: reduce) {
+            .nv-skeleton {
+                animation: none;
+                background-image: none;
+            }
+        }
+
+        .nv-skeleton-card {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 18px;
+            overflow: hidden;
+        }
+
+        .nv-skeleton-img {
+            width: 100%;
+            height: 210px;
+        }
+
+            .nv-skeleton-img.sk-dest {
+                height: 320px;
+                border-radius: 20px;
+            }
+
+            .nv-skeleton-img.sk-blog {
+                height: 170px;
+                border-radius: 5px;
+            }
+
+            .nv-skeleton-img.sk-product {
+                height: 190px;
+            }
+
+        .nv-skeleton-body {
+            padding: 1.2rem;
+        }
+
+        .nv-skeleton-line {
+            height: 14px;
+            margin-bottom: 10px;
+        }
+
+        .nv-w-80 {
+            width: 80%;
+        }
+
+        .nv-w-60 {
+            width: 60%;
+        }
+
+        .nv-w-40 {
+            width: 40%;
+        }
     </style>
     @RenderSection("HeadStyles", required: false)
+    @* Central mobile-responsive overrides — loaded last so they win over page-level styles *@
+    <link rel="stylesheet" href="@Url.Content("~/Content/frontend/nexvoy-mobile.css?v=20261130")" />
 </head>
 <body>
     <header id="site-header">
         <a href="@Url.Action("Index", "Home")" class="logo">
             <i class="fas fa-compass"></i> NEXVOY
         </a>
-        <ul class="nav-links">
-            <li><a href="@Url.Action("Index", "Home")" class="@(activePage == "Home" ? "nav-active" : "")">Home</a></li>
-            <li><a href="@Url.Action("Index", "Destination")" class="@(activePage == "Destinations" ? "nav-active" : "")">Destinations</a></li>
-            <li><a href="@Url.Action("Index", "Package")" class="@(activePage == "Packages" ? "nav-active" : "")">Packages</a></li>
-            <li><a href="@Url.Action("Index", "Product")" class="@(activePage == "Products" ? "nav-active" : "")">Travel Store</a></li>
-            @{
-                var aiActive = (activePage == "TourPlanner" || activePage == "PackingAssistant");
-                var moreActive = (activePage == "Marketplace" || activePage == "TripAdvisor" || activePage == "About" || activePage == "Services" || activePage == "Contact");
-            }
-            <li class="nav-dropdown" id="aiDropdown">
-                <button type="button" class="nav-dropdown-toggle @(aiActive ? "nav-active" : "")" onclick="toggleNavDropdown(event, 'aiDropdown')">
-                    AI Tools <i class="fas fa-chevron-down"></i>
-                </button>
-                <div class="nav-dropdown-menu">
-                    <a href="@Url.Action("Index", "TourPlanner")" class="@(activePage == "TourPlanner" ? "nav-active" : "")">
-                        <i class="fas fa-route"></i> Tour Planner
-                    </a>
-                    <a href="@Url.Action("Index", "PackingAssistant")" class="@(activePage == "PackingAssistant" ? "nav-active" : "")">
-                        <i class="fas fa-suitcase-rolling"></i> Packing Assistant
-                    </a>
-                </div>
-            </li>
-            <li class="nav-dropdown" id="moreDropdown">
-                <button type="button" class="nav-dropdown-toggle @(moreActive ? "nav-active" : "")" onclick="toggleNavDropdown(event, 'moreDropdown')">
-                    More <i class="fas fa-chevron-down"></i>
-                </button>
-                <div class="nav-dropdown-menu">
-                    <a href="@Url.Action("Index", "VendorMarketPlace")" class="@(activePage == "Marketplace" ? "nav-active" : "")">
-                        <i class="fas fa-store"></i> Travel Marketplace
-                    </a>
-                    <a href="@Url.Action("Index", "TripAdvisor")" class="@(activePage == "TripAdvisor" ? "nav-active" : "")">
-                        <i class="fas fa-comment-dots"></i> Trip Advisor
-                    </a>
-                    <a href="@Url.Action("About", "Home")" class="@(activePage == "About" ? "nav-active" : "")">
-                        <i class="fas fa-circle-info"></i> About
-                    </a>
-                    <a href="@Url.Action("Services", "Home")" class="@(activePage == "Services" ? "nav-active" : "")">
-                        <i class="fas fa-concierge-bell"></i> Services
-                    </a>
-                    <a href="@Url.Action("Contact", "Home")" class="@(activePage == "Contact" ? "nav-active" : "")">
-                        <i class="fas fa-envelope"></i> Contact
-                    </a>
-                </div>
-            </li>
-        </ul>
-        <div class="nav-actions">
-            <a href="@Url.Action("Index", "Cart")" class="btn-outline-light cart-nav-btn" title="Cart" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none;">
-                <i class="fas fa-shopping-cart"></i>
-                <span id="navCartCount" class="cart-nav-badge" style="display:none;"></span>
-            </a>
-            @if (Session["UserId"] != null)
-            {
-                var initial = Session["UserName"] != null
-                    ? Session["UserName"].ToString().Substring(0, 1).ToUpper()
-                    : "U";
-
-                <div class="user-menu" id="userMenu">
-                    <button type="button" class="avatar-btn" onclick="toggleUserDropdown(event)">
-                        <span class="avatar-circle">@initial</span>
+        <button type="button" class="mobile-nav-toggle" id="mobileNavToggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobileNavigation">
+            <i class="fas fa-bars" aria-hidden="true"></i>
+        </button>
+        <nav class="nav-menu" id="mobileNavigation" aria-label="Main navigation" aria-hidden="false">
+            <ul class="nav-links">
+                <li><a href="@Url.Action("Index", "Home")" class="@(activePage == "Home" ? "nav-active" : "")">Home</a></li>
+                <li><a href="@Url.Action("Index", "Destination")" class="@(activePage == "Destinations" ? "nav-active" : "")">Destinations</a></li>
+                <li><a href="@Url.Action("Index", "Package")" class="@(activePage == "Packages" ? "nav-active" : "")">Packages</a></li>
+                <li><a href="@Url.Action("Index", "Product")" class="@(activePage == "Products" ? "nav-active" : "")">Travel Store</a></li>
+                @{
+                    var aiActive = (activePage == "TourPlanner" || activePage == "PackingAssistant");
+                    var moreActive = (activePage == "Marketplace" || activePage == "TripAdvisor" || activePage == "About" || activePage == "Services" || activePage == "Contact");
+                }
+                <li class="nav-dropdown" id="aiDropdown">
+                    <button type="button" class="nav-dropdown-toggle @(aiActive ? "nav-active" : "")" onclick="toggleNavDropdown(event, 'aiDropdown')">
+                        AI Tools <i class="fas fa-chevron-down"></i>
                     </button>
-                    <div class="user-dropdown" id="userDropdown">
-                        <a href="@Url.Action("Index", "Cart")">
-                            <i class="fas fa-shopping-cart"></i> My Cart
+                    <div class="nav-dropdown-menu">
+                        <a href="@Url.Action("Index", "TourPlanner")" class="@(activePage == "TourPlanner" ? "nav-active" : "")">
+                            <i class="fas fa-route"></i> Tour Planner
                         </a>
-                        <a href="@Url.Action("Index", "AdminDashboard", new { area = "AdminArea" })">
-                            <i class="fas fa-gauge"></i> Dashboard
-                        </a>
-                        <a href="@Url.Action("Index", "Logout")">
-                            <i class="fas fa-right-from-bracket"></i> Logout
+                        <a href="@Url.Action("Index", "PackingAssistant")" class="@(activePage == "PackingAssistant" ? "nav-active" : "")">
+                            <i class="fas fa-suitcase-rolling"></i> Packing Assistant
                         </a>
                     </div>
-                </div>
-            }
-            else
-            {
-                <a href="@Url.Action("Index", "Signup")" class="btn-outline-light" style="background:#fff; color:#000; border:none;">Get Started</a>
-            }
-        </div>
+                </li>
+                <li class="nav-dropdown" id="moreDropdown">
+                    <button type="button" class="nav-dropdown-toggle @(moreActive ? "nav-active" : "")" onclick="toggleNavDropdown(event, 'moreDropdown')">
+                        More <i class="fas fa-chevron-down"></i>
+                    </button>
+                    <div class="nav-dropdown-menu">
+                        <a href="@Url.Action("Index", "VendorMarketPlace")" class="@(activePage == "Marketplace" ? "nav-active" : "")">
+                            <i class="fas fa-store"></i> Travel Marketplace
+                        </a>
+                        <a href="@Url.Action("Index", "Blog")" class="@(activePage == "Blog" ? "nav-active" : "")">
+                            <i class="fas fa-blog"></i> Blogs
+                        </a>
+                        @if (Session["UserId"] != null)
+                        {
+                            <a href="@Url.Action("Create", "Blog")">
+                                <i class="fas fa-pen-nib"></i> Write a Blog
+                            </a>
+                        }
+
+
+                        <a href="@Url.Action("About", "Home")" class="@(activePage == "About" ? "nav-active" : "")">
+                            <i class="fas fa-circle-info"></i> About
+                        </a>
+                        <a href="@Url.Action("Services", "Home")" class="@(activePage == "Services" ? "nav-active" : "")">
+                            <i class="fas fa-concierge-bell"></i> Services
+                        </a>
+                        <a href="@Url.Action("Contact", "Home")" class="@(activePage == "Contact" ? "nav-active" : "")">
+                            <i class="fas fa-envelope"></i> Contact
+                        </a>
+                    </div>
+                </li>
+            </ul>
+            <div class="nav-actions">
+                <a href="@Url.Action("Index", "Cart")" class="btn-outline-light cart-nav-btn" title="Cart" style="display:inline-flex;align-items:center;gap:6px;text-decoration:none;">
+                    <i class="fas fa-shopping-cart"></i>
+                    <span id="navCartCount" class="cart-nav-badge" style="display:none;"></span>
+                </a>
+                @if (Session["UserId"] != null)
+                {
+                    var initial = Session["UserName"] != null
+                        ? Session["UserName"].ToString().Substring(0, 1).ToUpper()
+                        : "U";
+
+                    <div class="user-menu" id="userMenu">
+                        <button type="button" class="avatar-btn" onclick="toggleUserDropdown(event)">
+                            <span class="avatar-circle">@initial</span>
+                        </button>
+                        <div class="user-dropdown" id="userDropdown">
+                            <a href="@Url.Action("Index", "Cart")">
+                                <i class="fas fa-shopping-cart"></i> My Cart
+                            </a>
+                            <a href="@Url.Action("Create", "Blog")">
+                                <i class="fas fa-pen-nib"></i> Write a Blog
+                            </a>
+                            <a href="@Url.Action("MyBlogs", "Blog")">
+                                <i class="fas fa-newspaper"></i> My Blogs
+                            </a>
+                            <a href="@Url.Action("Index", "AdminDashboard", new { area = "AdminArea" })">
+                                <i class="fas fa-gauge"></i> Dashboard
+                            </a>
+                            <a href="@Url.Action("Index", "Logout")">
+                                <i class="fas fa-right-from-bracket"></i> Logout
+                            </a>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <a href="@Url.Action("Index", "Signup")" class="btn-outline-light" style="background:#fff; color:#000; border:none;">Get Started</a>
+                }
+            </div>
+        </nav>
     </header>
 
     <main>
@@ -1122,7 +1506,7 @@
                     <h5 style="font-size:1.2rem; font-weight:700; display:flex; align-items:center; gap:8px;">
                         <i class="fas fa-compass" style="color:#fff;"></i> NEXVOY
                     </h5>
-                    <p>Plan your perfect trip with personalized itineraries and the best local experiences Indonesia has to offer.</p>
+                    <p>Your perfect trip with personalized itineraries and the best local experiences around the world.</p>
                 </div>
                 <div class="footer-col">
                     <h5>About</h5>
@@ -1151,8 +1535,8 @@
                     <h5>Newsletter</h5>
                     <p>Subscribe to get exclusive travel deals and updates.</p>
                     <div class="newsletter-form">
-                        <input type="email" placeholder="Your email address" />
-                        <button>Send</button>
+                        <input type="email" id="footerNewsletterEmail" name="newsletterEmail" placeholder="Your email address" aria-label="Newsletter email address" autocomplete="email" />
+                        <button type="button">Send</button>
                     </div>
                     <div class="footer-socials">
                         <a href="#"><i class="fab fa-facebook-f"></i></a>
@@ -1181,17 +1565,22 @@
             }
         }
 
-        // On page load, fetch cart count
+        // On page load, fetch cart count — only for logged-in users to save a network round-trip
+        @if (Session["UserId"] != null)
+        {
+            <text>
         document.addEventListener('DOMContentLoaded', function() {
-            fetch('/Cart/GetCartData')
-                .then(r => r.json())
-                .then(data => {
-                    if (data.success) {
+            fetch('/Cart/GetCartData', { credentials: 'same-origin' })
+                .then(function(r) { return r.ok ? r.json() : null; })
+                .then(function(data) {
+                    if (data && data.success) {
                         updateNavCartCount(data.cartCount);
                     }
                 })
-                .catch(e => console.log(e));
+                .catch(function() { /* non-critical — silently ignore */ });
         });
+            </text>
+        }
 
         function toggleNavDropdown(e, id) {
             e.stopPropagation();
@@ -1208,6 +1597,148 @@
             document.getElementById('userDropdown').classList.toggle('open');
         }
 
+        var mobileNavToggle = document.getElementById('mobileNavToggle');
+        var mobileNavigation = document.getElementById('mobileNavigation');
+
+        function setMobileNavOpen(isOpen) {
+            if (!mobileNavToggle || !mobileNavigation) return;
+
+            mobileNavigation.classList.toggle('open', isOpen);
+            document.body.classList.toggle('mobile-nav-open', isOpen);
+            mobileNavigation.setAttribute('aria-hidden', String(!isOpen && window.innerWidth <= 1024));
+            mobileNavToggle.setAttribute('aria-expanded', String(isOpen));
+            mobileNavToggle.setAttribute('aria-label', isOpen ? 'Close navigation menu' : 'Open navigation menu');
+
+            var icon = mobileNavToggle.querySelector('i');
+            if (icon) {
+                icon.classList.toggle('fa-bars', !isOpen);
+                icon.classList.toggle('fa-xmark', isOpen);
+            }
+        }
+
+        if (mobileNavToggle) {
+            mobileNavToggle.addEventListener('click', function() {
+                setMobileNavOpen(mobileNavToggle.getAttribute('aria-expanded') !== 'true');
+            });
+        }
+
+        setMobileNavOpen(false);
+
+        if (mobileNavigation) {
+            mobileNavigation.addEventListener('click', function(e) {
+                if (e.target.closest('a')) {
+                    setMobileNavOpen(false);
+                }
+            });
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && mobileNavToggle && mobileNavToggle.getAttribute('aria-expanded') === 'true') {
+                setMobileNavOpen(false);
+                mobileNavToggle.focus();
+            }
+        });
+
+        window.addEventListener('resize', function() {
+            if (window.innerWidth > 1024) {
+                setMobileNavOpen(false);
+            }
+        });
+
+        (function() {
+            var fallbackImage = "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20640%20360'%3E%3Crect%20width='640'%20height='360'%20fill='%23f3f4f6'/%3E%3Cpath%20d='M160%20250l75-85%2055%2060%2045-45%20145%2070H160z'%20fill='%23d1d5db'/%3E%3Ccircle%20cx='430'%20cy='120'%20r='28'%20fill='%23d1d5db'/%3E%3C/svg%3E";
+
+            function finishImage(image) {
+                image.classList.remove('nexvoy-image-loading', 'nexvoy-image-error');
+            }
+
+            function handleImageError(image) {
+                var currentSource = image.getAttribute('src') || '';
+                var previousSource = image.dataset.nexvoyImageSource || '';
+
+                if (currentSource !== previousSource) {
+                    image.dataset.nexvoyImageSource = currentSource;
+                    image.dataset.nexvoyImageFallbackUsed = 'custom';
+                    return;
+                }
+
+                if (currentSource !== fallbackImage && image.dataset.nexvoyImageFallbackUsed !== 'svg') {
+                    image.dataset.nexvoyImageFallbackUsed = 'svg';
+                    image.dataset.nexvoyImageSource = fallbackImage;
+                    image.setAttribute('src', fallbackImage);
+                    return;
+                }
+
+                image.classList.remove('nexvoy-image-loading');
+                image.classList.add('nexvoy-image-error');
+            }
+
+            function prepareImage(image) {
+                if (!image || image.tagName !== 'IMG') return;
+                var source = image.getAttribute('src');
+                if (!source) {
+                    handleImageError(image);
+                    return;
+                }
+
+                if (image.dataset.nexvoyImageInitialized !== 'true') {
+                    image.dataset.nexvoyImageInitialized = 'true';
+                    image.addEventListener('load', function() {
+                        finishImage(image);
+                    });
+                    image.addEventListener('error', function() {
+                        handleImageError(image);
+                    });
+                }
+
+                if (image.dataset.nexvoyImageSource !== source) {
+                    image.dataset.nexvoyImageSource = source;
+                    image.dataset.nexvoyImageFallbackUsed = 'false';
+                }
+
+                image.decoding = 'async';
+                image.classList.remove('nexvoy-image-error');
+                image.classList.add('nexvoy-image-loading');
+
+                if (image.complete) {
+                    if (image.naturalWidth > 0) {
+                        finishImage(image);
+                    } else {
+                        handleImageError(image);
+                    }
+                }
+            }
+
+            function prepareImages(node) {
+                if (node.nodeType !== 1) return;
+                if (node.matches('img')) prepareImage(node);
+                node.querySelectorAll('img').forEach(prepareImage);
+            }
+
+            document.querySelectorAll('img').forEach(prepareImage);
+
+            if (window.MutationObserver) {
+                var imageObserver = new MutationObserver(function(mutations) {
+                    mutations.forEach(function(mutation) {
+                        if (mutation.type === 'attributes') {
+                            if (mutation.target && mutation.target.tagName === 'IMG') {
+                                prepareImage(mutation.target);
+                            }
+                        } else {
+                            mutation.addedNodes.forEach(prepareImages);
+                        }
+                    });
+                });
+
+                imageObserver.observe(document.body, {
+                    attributes: true,
+                    attributeFilter: ['src'],
+                    childList: true,
+                    subtree: true
+                });
+            }
+        })();
+
         document.addEventListener('click', function (e) {
             document.querySelectorAll('.nav-dropdown').forEach(function (d) {
                 if (!d.contains(e.target)) {
@@ -1219,6 +1750,11 @@
             var userDropdown = document.getElementById('userDropdown');
             if (userMenu && userDropdown && !userMenu.contains(e.target)) {
                 userDropdown.classList.remove('open');
+            }
+
+            var siteHeader = document.getElementById('site-header');
+            if (siteHeader && !siteHeader.contains(e.target)) {
+                setMobileNavOpen(false);
             }
         });
     </script>

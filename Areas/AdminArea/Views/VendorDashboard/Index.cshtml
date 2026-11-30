@@ -1,4 +1,4 @@
-﻿@model IEnumerable<TourwebsiteFYP.DB_data_models.BookingDetail>
+@model IEnumerable<TourwebsiteFYP.DB_data_models.BookingDetail>
 @{
     ViewBag.Title      = "Vendor Dashboard";
     ViewBag.ActiveMenu = "VendorDashboard";
@@ -78,6 +78,14 @@
                 <a href="@Url.Action("Index", "ManageProducts", new { area = "AdminArea" })"
                    class="btn-admin btn-admin-outline" style="width:100%;justify-content:center">
                     <i class="bi bi-box-seam"></i> Manage Products
+                </a>
+                <a href="@Url.Action("Create", "Blog", new { area = "" })"
+                   class="btn-admin btn-admin-outline" style="width:100%;justify-content:center">
+                    <i class="bi bi-pen"></i> Write a Blog
+                </a>
+                <a href="@Url.Action("MyBlogs", "Blog", new { area = "" })"
+                   class="btn-admin btn-admin-outline" style="width:100%;justify-content:center">
+                    <i class="bi bi-journal-richtext"></i> My Blogs
                 </a>
                 <a href="#profile-section" class="btn-admin btn-admin-outline" style="width:100%;justify-content:center">
                     <i class="bi bi-person-gear"></i> Profile Settings
@@ -170,11 +178,3 @@
     }
     @Html.Partial("~/Areas/AdminArea/Views/Shared/_ProfileSettings.cshtml", profileUser)
 </div>
-
-@section scripts {
-    <style>
-        @@media (max-width: 900px) {
-            .vendor-grid { grid-template-columns: 1fr !important; }
-        }
-    </style>
-}

@@ -739,18 +739,14 @@
 <!-- HERO SECTION (same background image as the home landing hero) -->
 <section class="hero-wrapper hero-inner">
     <div class="hero-content">
-        <div class="hero-breadcrumb">
-            <a href="@Url.Action("Index", "Home")">Home</a>
-            <i class="fas fa-chevron-right"></i>
-            <a href="@Url.Action("Index", "Package")">Packages</a>
-            <i class="fas fa-chevron-right"></i>
-            <span>@Model.PackageName</span>
-        </div>
-
-        <div class="hero-eyebrow">
-            <i class="fas fa-@(isPopular ? "star" : "tag")"></i>
-            @packageTypeName@(isPopular ? " - Top Seller" : "")
-        </div>
+        @{
+            ViewBag.HeroCrumbs = new object[] {
+                new { Name = "Home", Url = Url.Action("Index", "Home") },
+                new { Name = "Packages", Url = Url.Action("Index", "Package") },
+                new { Name = Model.PackageName, Url = (string)null }
+            };
+        }
+        @Html.Partial("~/Views/Shared/_HeroBreadcrumb.cshtml")
 
         <h1>@Model.PackageName</h1>
 
@@ -774,8 +770,9 @@
             string cssClass = i == 2 ? "pkg-gallery-item pkg-gallery-center" : "pkg-gallery-item";
 
             <div class="@cssClass" onclick="openLightbox(@imgIndex)">
-                <img src="@imgUrl" alt="@Model.PackageName"
-                     onerror="this.onerror=null;this.src='@Url.Content("~/images/no-image.jpg")';" />
+                <img src="@imgUrl" alt="@Model.PackageName" class="nexvoy-image-loading"
+                     @(imgIndex == 0 ? "fetchpriority=\"high\" loading=\"eager\"" : "loading=\"lazy\" decoding=\"async\"")
+                     onerror="this.onerror=null;this.src='@Url.Content("~/images/no-image.jpg")';this.classList.remove('nexvoy-image-loading');" />
                 @if (isLastTile)
                 {
                     <button type="button" class="pkg-gallery-viewall-btn" onclick="event.stopPropagation(); openViewAllModal();">
@@ -1032,7 +1029,7 @@
         <div class="viewall-grid">
             @for (int i = 0; i < resolvedImageUrls.Count; i++)
             {
-                <img src="@resolvedImageUrls[i]" alt="@Model.PackageName photo @(i + 1)"
+                <img src="@resolvedImageUrls[i]" alt="@Model.PackageName photo @(i + 1)" loading="lazy"
                      onclick="closeViewAllModal(); openLightbox(@i);"
                      onerror="this.onerror=null;this.src='@Url.Content("~/images/no-image.jpg")';" />
             }

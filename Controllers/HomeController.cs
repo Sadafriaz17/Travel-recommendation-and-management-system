@@ -1,8 +1,9 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data.Entity;              // FIX: required for string-based .Include("...") on IQueryable<T>
 using System.Linq;
 using System.Web.Mvc;
+using System.Web.UI;
 using TourwebsiteFYP.DB_data_models;
 
 namespace TourwebsiteFYP.Controllers
@@ -52,7 +53,7 @@ namespace TourwebsiteFYP.Controllers
             }
 
             //  Query Destinations 
-            var destQuery = _context.Destinations.AsQueryable();
+            var destQuery = _context.Destinations.AsNoTracking().AsQueryable();
 
             if (!string.IsNullOrEmpty(q))
             {
@@ -73,6 +74,7 @@ namespace TourwebsiteFYP.Controllers
             var pkgQuery = _context.Packages
                 .Include("PackageImages")
                 .Include("Destination")
+                .AsNoTracking()
                 .AsQueryable();
 
             if (!string.IsNullOrEmpty(q))
@@ -94,6 +96,7 @@ namespace TourwebsiteFYP.Controllers
 
             //  Query Products 
             var prodQuery = _context.Products
+                .AsNoTracking()
                 .Include("ProductType")
                 .AsQueryable();
 
@@ -121,9 +124,11 @@ namespace TourwebsiteFYP.Controllers
         }
 
         //  HOMEPAGE REVIEWS PARTIAL 
+        [OutputCache(Duration = 600, VaryByParam = "none")]
         public ActionResult HomepageReviews()
         {
             var reviews = _context.Reviews
+                .AsNoTracking()
                 .Include("User")
                 .Include("Package")
                 .Include("Product")

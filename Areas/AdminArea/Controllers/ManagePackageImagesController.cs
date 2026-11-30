@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -47,7 +47,7 @@ namespace TourwebsiteFYP.Areas.AdminArea.Controllers
                         if (file != null && file.ContentLength > 0)
                         {
                             string path = "/Uploads/" + Path.GetFileName(file.FileName);
-                            file.SaveAs(Server.MapPath(path));
+                            TourwebsiteFYP.Helpers.ImageOptimizationHelper.SaveOptimizedImage(file, Server.MapPath(path), 1200, 78L, true);
 
                             // Create a new PackageImage record for each file
                             var image = new PackageImage
@@ -98,7 +98,7 @@ namespace TourwebsiteFYP.Areas.AdminArea.Controllers
                         if (file != null && file.ContentLength > 0)
                         {
                             string path = "/Uploads/" + Path.GetFileName(file.FileName);
-                            file.SaveAs(Server.MapPath(path));
+                            TourwebsiteFYP.Helpers.ImageOptimizationHelper.SaveOptimizedImage(file, Server.MapPath(path), 1200, 78L, true);
 
                             // Update the existing record with the last uploaded file 
                             // OR create new records if you want to keep multiple images

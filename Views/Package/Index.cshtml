@@ -1,4 +1,4 @@
-﻿@* =========================================
+@* =========================================
     PACKAGES INDEX - Views/Package/Index.cshtml
     ========================================= *@
 @model IEnumerable<TourwebsiteFYP.DB_data_models.Package>
@@ -351,7 +351,7 @@
 
     <div class="pkg-sort-wrapper">
         <label for="sortSelect">Sort:</label>
-        <select id="sortSelect" class="pkg-sort-select" onchange="sortPackages(this.value)">
+        <select id="sortSelect" name="sortSelect" class="pkg-sort-select" autocomplete="off" onchange="sortPackages(this.value)">
             <option value="popular">Most Popular</option>
             <option value="price-asc">Price: Low  High</option>
             <option value="price-desc">Price: High  Low</option>
@@ -400,7 +400,13 @@
                        data-category="@packageType"
                        data-price="@p.Price">
                         <div class="pkg-card-media">
-                            <img src="@mainImg" alt="@p.PackageName" loading="lazy" onerror="this.onerror=null;this.src='@Url.Content("~/images/no-image.jpg")';" />
+                            <img src="@mainImg"
+                                 alt="@p.PackageName"
+                                 class="nexvoy-image-loading"
+                                 loading="lazy"
+                                 decoding="async"
+                                 width="600" height="260"
+                                 onerror="this.onerror=null;this.src='@Url.Content("~/images/no-image.jpg")';this.classList.remove('nexvoy-image-loading');" />
                             <div class="pkg-card-badges">
                                 <span class="pkg-type-tag">@(p.PackageType != null ? p.PackageType.TypeName : "N/A")</span>
                                 @if (isPopular)

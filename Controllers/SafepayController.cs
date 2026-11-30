@@ -147,19 +147,31 @@ namespace TourwebsiteFYP.Controllers
                 }
 
                 // ── Step 3: Persist attempt record and stamp tracker on Payment ──
-                SafepayDbHelper.InsertAttempt(paymentId, bookingId, trackerToken, amount, SafepayService.CurrencyCode);
-                SafepayDbHelper.UpdatePaymentSafepayTracker(paymentId, trackerToken);
+                try
+                {
+                    SafepayDbHelper.RecordAttemptAndStampPayment(
+                        paymentId, bookingId, trackerToken, amount, SafepayService.CurrencyCode);
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Trace.TraceError(
+                        "[SafepayController] InitiatePayment DB error for paymentId=" + paymentId + ": " + ex.GetType().Name);
+                    TempData["CheckoutError"] =
+                        "Could not initiate card payment right now. Please try again or choose another payment method.";
+                    return RedirectToAction("Checkout", "Cart");
+                }
 
                 // ── Step 4: Build callback URLs ─────────────────────────────────
+                string scheme = Request.Url != null ? Request.Url.Scheme : "https";
                 string redirectUrl = Url.Action(
                     "PaymentCallback", "Safepay",
                     new { paymentId = paymentId, tracker = trackerToken },
-                    Request.Url.Scheme);
+                    scheme);
 
                 string cancelUrl = Url.Action(
                     "PaymentCancelled", "Safepay",
                     new { paymentId = paymentId, tracker = trackerToken },
-                    Request.Url.Scheme);
+                    scheme);
 
                 // ── Step 5: Build checkout URL and redirect ──────────────────────
                 string checkoutUrl = SafepayService.BuildCheckoutUrl(
@@ -167,6 +179,13 @@ namespace TourwebsiteFYP.Controllers
                     tbtResult.TbtToken,
                     redirectUrl,
                     cancelUrl);
+
+                if (string.IsNullOrWhiteSpace(checkoutUrl))
+                {
+                    TempData["CheckoutError"] =
+                        "Could not build card payment session URL. Please try again.";
+                    return RedirectToAction("Checkout", "Cart");
+                }
 
                 return Redirect(checkoutUrl);
             }
@@ -247,10 +266,8 @@ namespace TourwebsiteFYP.Controllers
 
                 if (!verifyResult.Success)
                 {
-                    // DIAGNOSTIC: shows the reason. REMOVE the DIAG part before production.
                     TempData["CheckoutError"] =
-                        "Could not verify payment status. Please wait a moment and check your booking history, or contact support. [DIAG: "
-                        + verifyResult.ErrorMessage + "]";
+                        "Could not verify payment status. Please wait a moment and check your booking history, or contact support.";
                     return RedirectToAction("Checkout", "Cart");
                 }
 

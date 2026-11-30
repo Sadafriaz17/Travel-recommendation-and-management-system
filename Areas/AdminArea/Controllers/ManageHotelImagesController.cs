@@ -40,7 +40,7 @@ namespace TourwebsiteFYP.Areas.AdminArea.Controllers
                 string fileName = Path.GetFileName(img.FileName);
                 string filePath = Server.MapPath("~/uploads/hotels/");
                 if (!Directory.Exists(filePath)) Directory.CreateDirectory(filePath);
-                img.SaveAs(Path.Combine(filePath, fileName));
+                TourwebsiteFYP.Helpers.ImageOptimizationHelper.SaveOptimizedImage(img, Path.Combine(filePath, fileName), 1200, 78L, true);
                 model.ImageUrl = "/uploads/hotels/" + fileName;
             }
             _context.HotelImages.Add(model);
@@ -67,7 +67,7 @@ namespace TourwebsiteFYP.Areas.AdminArea.Controllers
                 string fileName = Path.GetFileName(img.FileName);
                 string filePath = Server.MapPath("~/uploads/hotels/");
                 if (!Directory.Exists(filePath)) Directory.CreateDirectory(filePath);
-                img.SaveAs(Path.Combine(filePath, fileName));
+                TourwebsiteFYP.Helpers.ImageOptimizationHelper.SaveOptimizedImage(img, Path.Combine(filePath, fileName), 1200, 78L, true);
                 model.ImageUrl = "/uploads/hotels/" + fileName;
             }
             else

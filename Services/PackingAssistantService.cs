@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http;
 using System.Text;
@@ -118,6 +119,8 @@ namespace TourwebsiteFYP.Services
     {
         public bool Success { get; set; }
 
+        public bool IsTransient { get; set; }
+
         public string Error { get; set; }
 
         public JObject Data { get; set; }
@@ -137,7 +140,59 @@ namespace TourwebsiteFYP.Services
             };
         }
 
-        public async Task<PackAssistantResult> PackAsync(JObject request)
+        private static readonly Dictionary<string, string> CountryAliases =
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                // Canadian provinces/territories sometimes returned as country
+                ["Quebec"] = "Canada",
+                ["Québec"] = "Canada",
+                ["Ontario"] = "Canada",
+                ["British Columbia"] = "Canada",
+                ["Alberta"] = "Canada",
+                ["Manitoba"] = "Canada",
+                ["Saskatchewan"] = "Canada",
+                ["Nova Scotia"] = "Canada",
+                ["New Brunswick"] = "Canada",
+                ["Newfoundland and Labrador"] = "Canada",
+                ["Prince Edward Island"] = "Canada",
+
+                // UK constituent countries / aliases
+                ["Scotland"] = "United Kingdom",
+                ["England"] = "United Kingdom",
+                ["Wales"] = "United Kingdom",
+                ["Northern Ireland"] = "United Kingdom",
+                ["UK"] = "United Kingdom",
+                ["U.K."] = "United Kingdom",
+                ["Great Britain"] = "United Kingdom",
+
+                // US aliases / states
+                ["USA"] = "United States",
+                ["U.S.A."] = "United States",
+                ["US"] = "United States",
+                ["U.S."] = "United States",
+                ["Hawaii"] = "United States",
+
+                // Common country name variants
+                ["UAE"] = "United Arab Emirates",
+                ["U.A.E."] = "United Arab Emirates",
+                ["Holland"] = "Netherlands",
+                ["Czechia"] = "Czech Republic",
+                ["Republic of Korea"] = "South Korea",
+                ["Korea"] = "South Korea",
+                ["Türkiye"] = "Turkey",
+                ["Turkiye"] = "Turkey"
+            };
+
+        private static string NormalizeCountry(string country)
+        {
+            if (string.IsNullOrWhiteSpace(country)) return country;
+            string trimmed = country.Trim();
+            return CountryAliases.TryGetValue(trimmed, out string mapped) ? mapped : trimmed;
+        }
+
+        public async Task<PackAssistantResult> PackAsync(
+            JObject request,
+            CancellationToken cancellationToken = default(CancellationToken))
         {
             if (!AiSettings.IsPackAssistantReady)
                 return PackFail("The new Packing Assistant is not connected. Please configure its URL and API key in Web.secrets.config.");
@@ -148,42 +203,102 @@ namespace TourwebsiteFYP.Services
             if (request["destination"] == null || request["trip"] == null)
                 return PackFail("Packing request must include destination and trip details.");
 
-            int seconds = Math.Max(AiSettings.TimeoutSeconds, 90);
+            string reqCity = "";
+            string reqCountry = "";
+            var payload = (JObject)request.DeepClone();
+            if (payload["destination"] is JObject destObj)
+            {
+                reqCity = destObj["city"] != null ? destObj["city"].ToString() : "";
+                if (destObj["country"] != null)
+                {
+                    string rawCountry = destObj["country"].ToString();
+                    reqCountry = NormalizeCountry(rawCountry);
+                    if (!string.Equals(rawCountry.Trim(), reqCountry, StringComparison.Ordinal))
+                    {
+                        Trace.TraceInformation("[PackingAssistant] Normalized country '{0}' -> '{1}' for city '{2}'.", rawCountry, reqCountry, reqCity);
+                    }
+                    destObj["country"] = reqCountry;
+                }
+            }
+
+            // Guard against misconfigured base URL that already ends with /pack
+            string baseUrl = AiSettings.PackAssistantApiUrl.TrimEnd('/');
+            if (baseUrl.EndsWith("/pack", StringComparison.OrdinalIgnoreCase))
+                return PackFail("AI:PackAssistantApiUrl must be the base URL only (e.g. https://…). Do not include /pack in the configured URL.");
+
+            string packEndpoint = baseUrl + "/pack";
+
+            // Align server upstream timeout (50s) below browser AbortController (65s)
+            // and IIS executionTimeout (110s) so retries never overlap in-flight work.
+            int seconds = Math.Min(Math.Max(AiSettings.TimeoutSeconds, 30), 50);
 
             try
             {
                 using (var cts = new CancellationTokenSource(TimeSpan.FromSeconds(seconds)))
-                using (var msg = new HttpRequestMessage(
-                    HttpMethod.Post,
-                    AiSettings.PackAssistantApiUrl.TrimEnd('/') + "/pack"))
+                using (var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cts.Token, cancellationToken))
+                using (var msg = new HttpRequestMessage(HttpMethod.Post, packEndpoint))
                 {
                     msg.Headers.Add("X-API-Key", AiSettings.PackAssistantApiKey);
 
                     msg.Content = new StringContent(
-                        request.ToString(Formatting.None),
+                        payload.ToString(Formatting.None),
                         Encoding.UTF8,
                         "application/json"
                     );
 
-                    using (var resp = await _http.SendAsync(msg, cts.Token).ConfigureAwait(false))
+                    using (var resp = await _http.SendAsync(msg, linkedCts.Token).ConfigureAwait(false))
                     {
                         string body = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
                         int code = (int)resp.StatusCode;
 
                         if (code == 401 || code == 403)
+                        {
+                            Trace.TraceError("[PackingAssistant] Auth failure HTTP {0} from {1}.", code, packEndpoint);
                             return PackFail("Invalid or expired Packing Assistant API key. Please check Web.secrets.config.");
+                        }
+
+                        if (code == 404)
+                        {
+                            // The API returns HTTP 404 for two distinct reasons:
+                            // 1. Destination geocoding failure  → body has "code": "destination_not_found"
+                            // 2. Route truly missing            → body has no such code
+                            string notFoundCode = ReadErrorCode(body);
+                            if (notFoundCode == "destination_not_found")
+                            {
+                                string detail = ReadPackDetail(body);
+                                Trace.TraceWarning("[PackingAssistant] Destination geocoding failed for '{0}, {1}': {2}", reqCity, reqCountry, detail);
+                                return PackFail(string.IsNullOrWhiteSpace(detail) || detail == "Invalid input."
+                                    ? "We could not find your destination on the map. Please check the spelling of the city and country, then try again."
+                                    : detail);
+                            }
+                            Trace.TraceError("[PackingAssistant] Endpoint not found HTTP 404 at {0}.", packEndpoint);
+                            return PackFail("The Packing Assistant /pack endpoint was not found (HTTP 404). The API was called at: " + packEndpoint + ". Please verify AI:PackAssistantApiUrl in Web.secrets.config.");
+                        }
 
                         if (code == 400 || code == 422)
-                            return PackFail("The Packing Assistant did not accept the supplied trip details: " + ReadPackDetail(body));
+                        {
+                            string detail = ReadPackDetail(body);
+                            Trace.TraceWarning("[PackingAssistant] Validation error HTTP {0} for '{1}, {2}': {3}", code, reqCity, reqCountry, detail);
+                            return PackFail("The Packing Assistant did not accept the supplied trip details: " + detail);
+                        }
 
                         if (code == 429)
+                        {
+                            Trace.TraceWarning("[PackingAssistant] Rate limit HTTP 429.");
                             return PackFail("Packing API rate limit reached. Please wait and try again.");
+                        }
 
                         if (code == 502 || code == 503 || code == 504)
-                            return PackFail("The Packing Assistant service is waking up or temporarily unavailable. Please try again in a minute.");
+                        {
+                            Trace.TraceWarning("[PackingAssistant] Upstream unavailable HTTP {0}.", code);
+                            return PackFail("The Packing Assistant service is waking up or temporarily unavailable. Please try again in a minute.", true);
+                        }
 
                         if (!resp.IsSuccessStatusCode)
+                        {
+                            Trace.TraceError("[PackingAssistant] Unexpected HTTP {0} for '{1}, {2}'.", code, reqCity, reqCountry);
                             return PackFail("The Packing Assistant returned HTTP " + code + ".");
+                        }
 
                         if (string.IsNullOrWhiteSpace(body))
                             return PackFail("The Packing Assistant returned an empty body.");
@@ -243,18 +358,22 @@ namespace TourwebsiteFYP.Services
             }
             catch (OperationCanceledException)
             {
-                return PackFail("Packing request timed out. The service may be waking up. Please try again.");
+                Trace.TraceWarning("[PackingAssistant] Request timed out or cancelled after {0}s for '{1}, {2}'.", seconds, reqCity, reqCountry);
+                return PackFail("Packing request timed out. The service may be waking up. Please try again.", !cancellationToken.IsCancellationRequested);
             }
-            catch (HttpRequestException)
+            catch (HttpRequestException ex)
             {
-                return PackFail("Could not reach the new Packing Assistant. Check your internet connection.");
+                Trace.TraceError("[PackingAssistant] Network error for '{0}, {1}': {2}", reqCity, reqCountry, ex.GetType().Name);
+                return PackFail("Could not reach the new Packing Assistant. Check your internet connection.", true);
             }
-            catch (JsonException)
+            catch (JsonException ex)
             {
+                Trace.TraceError("[PackingAssistant] JSON parse error for '{0}, {1}': {2}", reqCity, reqCountry, ex.Message);
                 return PackFail("The Packing Assistant response could not be read.");
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                Trace.TraceError("[PackingAssistant] Unexpected {0} for '{1}, {2}': {3}", ex.GetType().Name, reqCity, reqCountry, ex.Message);
                 return PackFail("Something went wrong while generating your packing list.");
             }
         }
@@ -281,8 +400,19 @@ namespace TourwebsiteFYP.Services
             }
         }
 
-        private static PackAssistantResult PackFail(string message)
-            => new PackAssistantResult { Success = false, Error = message };
+        // Returns the "code" field from a JSON error body, or null if absent/unparseable.
+        private static string ReadErrorCode(string body)
+        {
+            try
+            {
+                var code = JObject.Parse(body)["code"];
+                return code?.Type == JTokenType.String ? code.ToString() : null;
+            }
+            catch { return null; }
+        }
+
+        private static PackAssistantResult PackFail(string message, bool isTransient = false)
+            => new PackAssistantResult { Success = false, IsTransient = isTransient, Error = message };
 
         public async Task<PackingServiceResult> GenerateAsync(PackingRequest req)
         {

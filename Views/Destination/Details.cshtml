@@ -1,21 +1,240 @@
 @model TourwebsiteFYP.DB_data_models.Destination
+
 @{
     ViewBag.Title = Model.Name;
     ViewBag.ActivePage = "Destinations";
 
-    var img = !string.IsNullOrEmpty(Model.Image) ? Url.Content(Model.Image) : "/images/no-image.jpg";
-    var packages = ViewBag.Packages as IList<TourwebsiteFYP.DB_data_models.Package>;
+    // ── Image resolver ───────────────────────────────────────────────────
+    var rawImg = Model.Image;
+    string heroImg;
+    if (string.IsNullOrWhiteSpace(rawImg))
+    {
+        heroImg = "https://images.unsplash.com/photo-1501854140801-50d01698950b?w=1400&q=80&auto=format&fit=crop";
+    }
+    else
+    {
+        rawImg = rawImg.Replace('\\', '/');
+        if (rawImg.StartsWith("http://") || rawImg.StartsWith("https://") || rawImg.StartsWith("//"))
+        {
+            heroImg = rawImg;
+        }
+        else
+        {
+            string p = rawImg.StartsWith("/") ? "~" + rawImg : "~/" + rawImg;
+            heroImg = Url.Content(p).Replace(" ", "%20");
+        }
+    }
+
+    // ── Package data ─────────────────────────────────────────────────────
+    var packages = ViewBag.Packages as IList<TourwebsiteFYP.DB_data_models.Package>
+                   ?? new List<TourwebsiteFYP.DB_data_models.Package>();
+    int pkgCount   = packages.Count;
+    decimal? minPrice = pkgCount > 0 ? packages.Min(p => (decimal?)p.Price) : null;
+
+    // ── About block: show if description is non-trivial (> 60 chars) ─────
+    string desc = (Model.Description ?? "").Trim();
+    bool   showAbout = desc.Length > 60;
+
+    // ── Grid centering: when fewer than 3 cards, center the row ──────────
+    // We use justify-content: center when count < 3, start otherwise
+    string gridJustify = pkgCount < 3 ? "center" : "start";
 }
 
+@* Preload the hero image so it starts loading with high priority *@
 @section HeadStyles {
+    <link rel="preload" as="image" fetchpriority="high" href="@heroImg" />
     <style>
-        /* ── DESTINATION DETAILS – package grid & cards ── */
-
-        /* Section header typography */
-        .dest-section-header {
-            margin-bottom: 2.5rem;
+        /* ═══════════════════════════════════════════════════════════
+           FIX 1 — TALLER DESTINATION HERO
+           Overrides .hero-wrapper.hero-inner from the global layout
+           only on this page, using a local class .dd-hero
+        ═══════════════════════════════════════════════════════════ */
+        .dd-hero {
+            min-height: 70vh !important;
+            max-height: 720px;
+            /* Override the default background with the destination image */
+            background-image: url('@heroImg') !important;
+            /* Richer gradient: dark top (menu) ➜ light mid ➜ dark bottom (text) */
+            padding-top: 0 !important;
+            padding-bottom: 0 !important;
+            /* Centre everything vertically ourselves */
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: center !important;
+            align-items: center !important;
         }
-        .dest-section-header .sub-label {
+
+        /* Better overlay: dark at top AND bottom, transparent in middle */
+        .dd-hero::before {
+            background: linear-gradient(
+                to bottom,
+                rgba(0,0,0,0.60) 0%,
+                rgba(0,0,0,0.15) 40%,
+                rgba(0,0,0,0.15) 60%,
+                rgba(0,0,0,0.75) 100%
+            ) !important;
+        }
+
+        /* Hero content wrapper — give it padding instead of the outer hero */
+        .dd-hero-content {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            color: #fff;
+            width: 100%;
+            max-width: 820px;
+            padding: 100px 1.5rem 2.5rem; /* top clears sticky nav */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0;
+        }
+
+        /* FIX 1 — Bigger fluid title */
+        .dd-hero-content h1 {
+            font-size: clamp(2.8rem, 7vw, 5rem);
+            font-weight: 800;
+            line-height: 1.1;
+            letter-spacing: -0.03em;
+            margin: 0 0 0.75rem;
+            text-shadow: 0 2px 20px rgba(0,0,0,0.4);
+        }
+
+        /* Subtitle — capped width, no more than 2 lines on mobile */
+        .dd-hero-subtitle {
+            font-size: clamp(0.95rem, 2vw, 1.15rem);
+            color: rgba(255,255,255,0.88);
+            max-width: 700px;
+            line-height: 1.6;
+            margin: 0 0 1.75rem;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        /* ═══════════════════════════════════════════════════════════
+           FIX 2 — INFO CHIPS ROW
+        ═══════════════════════════════════════════════════════════ */
+        .dd-chips {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.6rem;
+            margin-bottom: 1.75rem;
+        }
+
+        .dd-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.45rem 1.1rem;
+            border-radius: 50px;
+            background: rgba(255,255,255,0.14);
+            border: 1px solid rgba(255,255,255,0.28);
+            -webkit-backdrop-filter: blur(12px);
+            backdrop-filter: blur(12px);
+            color: #fff;
+            font-size: 0.82rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .dd-chip i {
+            font-size: 0.75rem;
+            opacity: 0.85;
+        }
+
+        /* FIX 2 — View Packages button */
+        .dd-hero-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.85rem 2rem;
+            border-radius: 50px;
+            background: #fff;
+            color: #111;
+            font-weight: 700;
+            font-size: 0.95rem;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+        }
+
+        .dd-hero-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 28px rgba(0,0,0,0.3);
+            color: #111;
+            text-decoration: none;
+        }
+
+        /* FIX 2 — Scroll hint bounce arrow */
+        .dd-scroll-hint {
+            position: absolute;
+            bottom: 1.5rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 3;
+            color: rgba(255,255,255,0.65);
+            font-size: 1.5rem;
+            animation: dd-bounce 1.8s ease-in-out infinite;
+            cursor: pointer;
+            border: none;
+            background: none;
+            padding: 0;
+        }
+
+        @@media (prefers-reduced-motion: reduce) {
+            .dd-scroll-hint { animation: none; }
+        }
+
+        @@keyframes dd-bounce {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            50%       { transform: translateX(-50%) translateY(8px); }
+        }
+
+        /* ═══════════════════════════════════════════════════════════
+           FIX 4 — ABOUT BLOCK
+        ═══════════════════════════════════════════════════════════ */
+        .dd-about {
+            max-width: 760px;
+            margin: 0 auto;
+            padding: 4.5rem 1.5rem 0;
+            text-align: center;
+        }
+
+        .dd-about-title {
+            font-size: clamp(1.5rem, 3vw, 2rem);
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            color: #111;
+            margin: 0 0 1rem;
+        }
+
+        .dd-about-text {
+            font-size: 1.05rem;
+            color: #4b5563;
+            line-height: 1.75;
+            margin: 0;
+        }
+
+        /* ═══════════════════════════════════════════════════════════
+           FIX 3 — PACKAGES SECTION
+        ═══════════════════════════════════════════════════════════ */
+        #dd-packages {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 4.5rem 1.5rem 5rem;
+        }
+
+        .dd-pkg-head {
+            text-align: center;
+            margin-bottom: 2.75rem;
+        }
+
+        .dd-pkg-head .sub-label {
             display: block;
             font-size: 0.65rem;
             font-weight: 700;
@@ -24,24 +243,25 @@
             color: #6b7280;
             margin-bottom: 0.5rem;
         }
-        .dest-section-header h2 {
-            font-size: clamp(1.5rem, 3vw, 2.2rem);
+
+        .dd-pkg-head h2 {
+            font-size: clamp(1.6rem, 3vw, 2.4rem);
             font-weight: 800;
             letter-spacing: -0.03em;
             color: #111;
             margin: 0;
         }
 
-        /* Grid: left-aligned so single cards don't stretch */
-        .pkg-grid {
+        /* FIX 3 — 3-col grid, centred when < 3 cards */
+        .dd-pkg-grid {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 380px));
             gap: 1.5rem;
-            justify-content: start;
+            justify-content: @gridJustify;
         }
 
-        /* Card shell */
-        .dest-pkg-card {
+        /* Card shell — matches Home page featured package cards */
+        .dd-pkg-card {
             background: #fff;
             border-radius: 16px;
             border: 1px solid #e5e7eb;
@@ -51,45 +271,51 @@
             text-decoration: none;
             color: inherit;
             cursor: pointer;
-            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-            max-width: 380px;
+            transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
         }
-        .dest-pkg-card:hover,
-        .dest-pkg-card:focus-visible {
-            transform: translateY(-4px);
-            box-shadow: 0 14px 36px rgba(0,0,0,0.11);
+
+        .dd-pkg-card:hover,
+        .dd-pkg-card:focus-visible {
+            transform: translateY(-6px);
+            box-shadow: 0 16px 40px rgba(0,0,0,0.12);
             border-color: #d1d5db;
+            text-decoration: none;
+            color: inherit;
         }
-        .dest-pkg-card:focus-visible {
+
+        .dd-pkg-card:focus-visible {
             outline: 3px solid #111;
             outline-offset: 3px;
         }
 
-        /* Image wrapper – 4:3 fixed ratio */
-        .dest-pkg-media {
+        /* Image — 4:3 aspect ratio */
+        .dd-pkg-media {
             position: relative;
             width: 100%;
             aspect-ratio: 4 / 3;
             overflow: hidden;
             background: #f3f4f6;
         }
-        .dest-pkg-media img {
+
+        .dd-pkg-media img {
             width: 100%;
             height: 100%;
             object-fit: cover;
             display: block;
             transition: transform 0.45s ease;
         }
-        .dest-pkg-card:hover .dest-pkg-media img {
+
+        .dd-pkg-card:hover .dd-pkg-media img {
             transform: scale(1.06);
         }
 
         /* Category pill on image */
-        .dest-pkg-badge {
+        .dd-pkg-badge {
             position: absolute;
             top: 0.9rem;
             left: 0.9rem;
             background: rgba(255,255,255,0.95);
+            -webkit-backdrop-filter: blur(8px);
             backdrop-filter: blur(8px);
             border: 1px solid #e5e7eb;
             border-radius: 50px;
@@ -103,15 +329,15 @@
         }
 
         /* Card body */
-        .dest-pkg-body {
+        .dd-pkg-body {
             padding: 1.25rem 1.4rem 1.4rem;
             display: flex;
             flex-direction: column;
             gap: 0.5rem;
         }
 
-        /* Package name */
-        .dest-pkg-name {
+        /* Package name: 2-line clamp */
+        .dd-pkg-name {
             font-size: 1.05rem;
             font-weight: 700;
             color: #111;
@@ -125,19 +351,18 @@
         }
 
         /* Duration row */
-        .dest-pkg-meta {
+        .dd-pkg-meta {
             display: flex;
             align-items: center;
             gap: 0.4rem;
             font-size: 0.8rem;
             color: #6b7280;
         }
-        .dest-pkg-meta i {
-            font-size: 0.75rem;
-        }
+
+        .dd-pkg-meta i { font-size: 0.75rem; }
 
         /* Price footer */
-        .dest-pkg-footer {
+        .dd-pkg-footer {
             margin-top: 0.75rem;
             padding-top: 0.9rem;
             border-top: 1px solid #e5e7eb;
@@ -145,82 +370,275 @@
             align-items: baseline;
             gap: 0.35rem;
         }
-        .dest-pkg-price {
+
+        .dd-pkg-price {
             font-size: 1.45rem;
             font-weight: 800;
             letter-spacing: -0.03em;
             color: #111;
         }
-        .dest-pkg-price-label {
+
+        .dd-pkg-price-label {
             font-size: 0.65rem;
             color: #6b7280;
             font-weight: 400;
         }
 
-        /* Responsive breakpoints */
+        /* FIX 3 — Empty state */
+        .dd-pkg-empty {
+            text-align: center;
+            padding: 3.5rem 2rem;
+            background: #f9fafb;
+            border-radius: 16px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .dd-pkg-empty i {
+            font-size: 2.75rem;
+            color: #d1d5db;
+            margin-bottom: 1rem;
+            display: block;
+        }
+
+        .dd-pkg-empty h3 {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #374151;
+            margin: 0 0 0.5rem;
+        }
+
+        .dd-pkg-empty p {
+            color: #6b7280;
+            font-size: 0.95rem;
+            margin: 0 0 1.5rem;
+        }
+
+        .dd-pkg-empty-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.75rem;
+            border-radius: 50px;
+            background: #111;
+            color: #fff;
+            font-weight: 600;
+            font-size: 0.9rem;
+            text-decoration: none;
+            transition: background 0.2s;
+        }
+
+        .dd-pkg-empty-btn:hover {
+            background: #374151;
+            color: #fff;
+            text-decoration: none;
+        }
+
+        /* ═══════════════════════════════════════════════════════════
+           RESPONSIVE
+        ═══════════════════════════════════════════════════════════ */
+
+        /* Tablet ≤ 1024px */
         @@media (max-width: 1024px) {
-            .pkg-grid {
-                grid-template-columns: repeat(2, minmax(0, 380px));
-                gap: 1.25rem;
+            .dd-hero {
+                min-height: 55vh !important;
+                max-height: none;
+            }
+
+            .dd-pkg-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                justify-content: start;
             }
         }
-        @@media (max-width: 600px) {
-            .pkg-grid {
-                grid-template-columns: minmax(0, 1fr);
-                gap: 1rem;
+
+        /* Mobile ≤ 700px */
+        @@media (max-width: 700px) {
+            .dd-hero {
+                min-height: 60vh !important;
+                max-height: none;
             }
-            .dest-pkg-card {
-                max-width: 100%;
+
+            .dd-hero-content {
+                padding-top: 90px;
+                padding-bottom: 2rem;
+            }
+
+            .dd-hero-content h1 {
+                font-size: clamp(2rem, 10vw, 2.8rem);
+            }
+
+            .dd-hero-subtitle {
+                -webkit-line-clamp: 2;
+                font-size: 0.95rem;
+            }
+
+            .dd-pkg-grid {
+                grid-template-columns: 1fr;
+                justify-content: start;
+            }
+
+            #dd-packages {
+                padding: 3rem 1rem 3.5rem;
+            }
+
+            .dd-about {
+                padding: 3rem 1rem 0;
+            }
+        }
+
+        /* Very small screens ≤ 375px */
+        @@media (max-width: 375px) {
+            .dd-hero-content h1 {
+                font-size: clamp(1.8rem, 9vw, 2.4rem);
+            }
+
+            .dd-chip {
+                font-size: 0.75rem;
+                padding: 0.4rem 0.9rem;
             }
         }
     </style>
 }
 
-<section class="hero-wrapper hero-inner" style="background-image: url('@img');">
-    <div class="hero-content">
-        <div class="hero-breadcrumb">
-            <a href="@Url.Action("Index", "Home")">Home</a>
-            <i class="fas fa-chevron-right"></i>
-            <a href="@Url.Action("Index", "Destination")">Destinations</a>
-            <i class="fas fa-chevron-right"></i>
-            <span>@Model.Name</span>
-        </div>
+@* ═══════════════════════════════════════════════════════════
+   FIX 1 + 2 — TALLER HERO WITH CHIPS
+═══════════════════════════════════════════════════════════ *@
+<section class="hero-wrapper hero-inner dd-hero">
 
-        @if (!string.IsNullOrWhiteSpace(Model.Location))
-        {
-            <div class="hero-eyebrow"><i class="fas fa-map-marker-alt"></i> @Model.Location</div>
+    <div class="dd-hero-content">
+        @*  Breadcrumb: Home > Destinations > Destination Name  *@
+        @{
+            ViewBag.HeroCrumbs = new object[] {
+                new { Name = "Home",         Url = Url.Action("Index", "Home") },
+                new { Name = "Destinations", Url = Url.Action("Index", "Destination") },
+                new { Name = Model.Name,     Url = (string)null }
+            };
         }
+        @Html.Partial("~/Views/Shared/_HeroBreadcrumb.cshtml")
 
         <h1>@Model.Name</h1>
-        <p>@Model.Description</p>
+
+        @if (!string.IsNullOrWhiteSpace(desc))
+        {
+            <p class="dd-hero-subtitle">@desc</p>
+        }
+
+        @*  FIX 2 — info chips (only shown when data exists)  *@
+        <div class="dd-chips">
+            @if (!string.IsNullOrWhiteSpace(Model.Location))
+            {
+                <span class="dd-chip">
+                    <i class="fas fa-map-marker-alt"></i>
+                    @Model.Location
+                </span>
+            }
+            @if (pkgCount > 0)
+            {
+                <span class="dd-chip">
+                    <i class="fas fa-suitcase"></i>
+                    @pkgCount Tour@(pkgCount == 1 ? "" : "s") Available
+                </span>
+            }
+            @if (minPrice.HasValue)
+            {
+                <span class="dd-chip">
+                    <i class="fas fa-tag"></i>
+                    From $@minPrice.Value.ToString("N0")
+                </span>
+            }
+        </div>
+
+        @*  View Packages button — smooth-scrolls to packages section  *@
+        @if (pkgCount > 0)
+        {
+            <a href="#dd-packages" class="dd-hero-btn" onclick="document.getElementById('dd-packages').scrollIntoView({behavior:'smooth'});return false;">
+                <i class="fas fa-suitcase-rolling"></i> View Packages
+            </a>
+        }
     </div>
+
+    @*  FIX 2 — Bounce scroll hint  *@
+    <button class="dd-scroll-hint" aria-label="Scroll down"
+            onclick="document.getElementById('dd-packages').scrollIntoView({behavior:'smooth'})">
+        <i class="fas fa-chevron-down"></i>
+    </button>
+
 </section>
 
-<div class="container section-padding">
-    <div class="dest-section-header">
+@* ═══════════════════════════════════════════════════════════
+   FIX 4 — ABOUT BLOCK (only if description is long enough)
+═══════════════════════════════════════════════════════════ *@
+@if (showAbout)
+{
+    <div class="dd-about">
+        <h2 class="dd-about-title">About @Model.Name</h2>
+        <p class="dd-about-text">@desc</p>
+    </div>
+}
+
+@* ═══════════════════════════════════════════════════════════
+   FIX 3 — PACKAGES SECTION
+═══════════════════════════════════════════════════════════ *@
+<div id="dd-packages">
+    <div class="dd-pkg-head">
         <span class="sub-label">EXPLORE PACKAGES</span>
         <h2>Tours in @Model.Name</h2>
     </div>
 
-    @if (packages != null && packages.Any())
+    @if (packages.Any())
     {
-        <div class="pkg-grid">
+        <div class="dd-pkg-grid">
             @foreach (var pkg in packages)
             {
-                var pkgImg = pkg.PackageImages.FirstOrDefault()?.ImageUrl ?? "/images/no-image.jpg";
-                <a href="@Url.Action("Details", "Package", new { id = pkg.PackageId })" class="dest-pkg-card">
-                    <div class="dest-pkg-media">
-                        <img src="@Url.Content(pkgImg)" alt="@pkg.PackageName" loading="lazy" onerror="this.src='/images/no-image.jpg'" />
-                        <span class="dest-pkg-badge">@(pkg.PackageType?.TypeName ?? "Tour")</span>
+                var rawPkgImg  = pkg.PackageImages?.FirstOrDefault()?.ImageUrl;
+                string pkgImgSrc;
+                if (string.IsNullOrWhiteSpace(rawPkgImg))
+                {
+                    pkgImgSrc = "https://images.unsplash.com/photo-1501854140801-50d01698950b?w=600&q=75&auto=format&fit=crop";
+                }
+                else
+                {
+                    var rp = rawPkgImg.Replace('\\', '/');
+                    if (rp.StartsWith("http://") || rp.StartsWith("https://") || rp.StartsWith("//"))
+                    {
+                        pkgImgSrc = rp;
+                    }
+                    else
+                    {
+                        var pp = rp.StartsWith("/") ? "~" + rp : "~/" + rp;
+                        pkgImgSrc = Url.Content(pp).Replace(" ", "%20");
+                    }
+                }
+
+                <a href="@Url.Action("Details", "Package", new { id = pkg.PackageId })"
+                   class="dd-pkg-card">
+                    <div class="dd-pkg-media">
+                        <img src="@pkgImgSrc"
+                             alt="@pkg.PackageName"
+                             class="nexvoy-image-loading"
+                             loading="lazy"
+                             decoding="async"
+                             width="600" height="450"
+                             onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1501854140801-50d01698950b?w=600&q=75&auto=format&fit=crop';this.classList.remove('nexvoy-image-loading');" />
+                        @if (pkg.PackageType != null && !string.IsNullOrEmpty(pkg.PackageType.TypeName))
+                        {
+                            <span class="dd-pkg-badge">@pkg.PackageType.TypeName</span>
+                        }
                     </div>
-                    <div class="dest-pkg-body">
-                        <h4 class="dest-pkg-name">@pkg.PackageName</h4>
-                        <div class="dest-pkg-meta">
-                            <i class="fas fa-clock"></i> @pkg.DurationDays Days
+                    <div class="dd-pkg-body">
+                        <h4 class="dd-pkg-name">@pkg.PackageName</h4>
+                        <div class="dd-pkg-meta">
+                            <i class="fas fa-clock"></i>
+                            @pkg.DurationDays Day@(pkg.DurationDays == 1 ? "" : "s")
+                            @if (pkg.People > 0)
+                            {
+                                <span style="margin-left:.4rem;">
+                                    &middot; <i class="fas fa-users"></i> Up to @pkg.People
+                                </span>
+                            }
                         </div>
-                        <div class="dest-pkg-footer">
-                            <span class="dest-pkg-price">$@pkg.Price.ToString("N0")</span>
-                            <span class="dest-pkg-price-label">per person</span>
+                        <div class="dd-pkg-footer">
+                            <span class="dd-pkg-price">$@pkg.Price.ToString("N0")</span>
+                            <span class="dd-pkg-price-label">per person</span>
                         </div>
                     </div>
                 </a>
@@ -229,10 +647,13 @@
     }
     else
     {
-        <div style="text-align:center; padding: 4rem; color: var(--text-muted); background: var(--bg-white); border-radius: 12px; border: 1px solid var(--border);">
-            <i class="fas fa-box-open" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.3;"></i>
-            <h3>No packages available right now.</h3>
-            <p>Please check back later for exciting tours in @Model.Name.</p>
+        <div class="dd-pkg-empty">
+            <i class="fas fa-suitcase-rolling"></i>
+            <h3>No packages available yet</h3>
+            <p>We're working on amazing tours for @Model.Name. Check back soon!</p>
+            <a href="@Url.Action("Index", "Package")" class="dd-pkg-empty-btn">
+                <i class="fas fa-search"></i> Browse All Packages
+            </a>
         </div>
     }
 </div>

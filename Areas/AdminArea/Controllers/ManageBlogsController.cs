@@ -1,23 +1,27 @@
 using System;
-using System.Data.Entity.Migrations;
-using System.IO;
+using System.Data.Entity;
 using System.Linq;
 using System.Web;
 using System.Web.Mvc;
 using TourwebsiteFYP.DB_data_models;
 using TourwebsiteFYP.Filter;
+using TourwebsiteFYP.Helpers;
 
 namespace TourwebsiteFYP.Areas.AdminArea.Controllers
 {
     [SessionAuthFilter]
+    [RoleAuthFilter(1)]
     public class ManageBlogsController : Controller
     {
-        private Demo_DevDBEntities _context = new Demo_DevDBEntities();
+        private readonly Demo_DevDBEntities _context = new Demo_DevDBEntities();
 
         public ActionResult Index()
         {
             ViewBag.ActiveMenu = "Blogs";
-            var blogs = _context.Blogs.ToList();
+            var blogs = _context.Blogs
+                .Include("User")
+                .OrderByDescending(b => b.CreatedDate)
+                .ToList();
             return View(blogs);
         }
 
@@ -29,19 +33,56 @@ namespace TourwebsiteFYP.Areas.AdminArea.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
+        [ValidateInput(false)]
         public ActionResult Create(Blog Model, HttpPostedFileBase img)
         {
-            Model.CreatedDate = DateTime.Now;
+            ViewBag.ActiveMenu = "Blogs";
+
+            string cleanTitle = (Model.Title ?? string.Empty).Trim();
+            string cleanContent = BlogSafetyHelper.SanitizeHtml(Model.Content);
+
+            if (string.IsNullOrEmpty(cleanTitle))
+                ModelState.AddModelError("Title", "Title is required.");
+            else if (cleanTitle.Length > BlogSafetyHelper.MaxTitleLength)
+                ModelState.AddModelError("Title", "Title cannot exceed 200 characters.");
+
+            if (string.IsNullOrEmpty(cleanContent))
+                ModelState.AddModelError("Content", "Content is required.");
+
             if (img != null && img.ContentLength > 0)
             {
-                string fileName = Path.GetFileName(img.FileName);
-                string filePath = Server.MapPath("~/uploads/Blogs/");
-                if (!Directory.Exists(filePath)) Directory.CreateDirectory(filePath);
-                img.SaveAs(Path.Combine(filePath, fileName));
-                Model.FeaturedImage = "/uploads/Blogs/" + fileName;
+                string imgErr;
+                string savedPath = BlogSafetyHelper.SaveBlogImage(img, Server, out imgErr);
+                if (!string.IsNullOrEmpty(imgErr))
+                    ModelState.AddModelError("FeaturedImage", imgErr);
+                else
+                    Model.FeaturedImage = savedPath;
             }
+
+            if (!ModelState.IsValid)
+            {
+                ViewBag.UserList = _context.Users.ToList();
+                return View(Model);
+            }
+
+            if (!Model.AuthorId.HasValue && Session["UserId"] != null)
+            {
+                int uid;
+                if (int.TryParse(Session["UserId"].ToString(), out uid))
+                    Model.AuthorId = uid;
+            }
+
+            Model.Title = cleanTitle;
+            Model.Content = cleanContent;
+            Model.CreatedDate = DateTime.Now;
+
             _context.Blogs.Add(Model);
             _context.SaveChanges();
+
+            // Invalidate public catalog cache so the new blog appears immediately
+            CacheHelper.InvalidatePublicCatalog();
+
             TempData["SuccessMessage"] = "Blog post created successfully!";
             return RedirectToAction("Index");
         }
@@ -56,29 +97,56 @@ namespace TourwebsiteFYP.Areas.AdminArea.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
+        [ValidateInput(false)]
         public ActionResult Edit(Blog Model, HttpPostedFileBase img)
         {
+            ViewBag.ActiveMenu = "Blogs";
+            var existing = _context.Blogs.Find(Model.BlogId);
+            if (existing == null) return HttpNotFound();
+
+            string cleanTitle = (Model.Title ?? string.Empty).Trim();
+            string cleanContent = BlogSafetyHelper.SanitizeHtml(Model.Content);
+
+            if (string.IsNullOrEmpty(cleanTitle))
+                ModelState.AddModelError("Title", "Title is required.");
+            else if (cleanTitle.Length > BlogSafetyHelper.MaxTitleLength)
+                ModelState.AddModelError("Title", "Title cannot exceed 200 characters.");
+
+            if (string.IsNullOrEmpty(cleanContent))
+                ModelState.AddModelError("Content", "Content is required.");
+
             if (img != null && img.ContentLength > 0)
             {
-                string fileName = Path.GetFileName(img.FileName);
-                string filePath = Server.MapPath("~/uploads/Blogs/");
-                if (!Directory.Exists(filePath)) Directory.CreateDirectory(filePath);
-                img.SaveAs(Path.Combine(filePath, fileName));
-                Model.FeaturedImage = "/uploads/Blogs/" + fileName;
+                string imgErr;
+                string savedPath = BlogSafetyHelper.SaveBlogImage(img, Server, out imgErr);
+                if (!string.IsNullOrEmpty(imgErr))
+                    ModelState.AddModelError("FeaturedImage", imgErr);
+                else
+                    existing.FeaturedImage = savedPath;
             }
-            else
+
+            if (!ModelState.IsValid)
             {
-                // Preserve existing image
-                var existing = _context.Blogs.Find(Model.BlogId);
-                if (existing != null) Model.FeaturedImage = existing.FeaturedImage;
-                _context.Entry(existing ?? Model).State = System.Data.Entity.EntityState.Detached;
+                ViewBag.UserList = _context.Users.ToList();
+                return View(Model);
             }
-            _context.Blogs.AddOrUpdate(Model);
+
+            existing.Title = cleanTitle;
+            existing.Content = cleanContent;
+            existing.AuthorId = Model.AuthorId;
+
             _context.SaveChanges();
+
+            // Invalidate public catalog cache so the update appears immediately
+            CacheHelper.InvalidatePublicCatalog();
+
             TempData["SuccessMessage"] = "Blog post updated successfully!";
             return RedirectToAction("Index");
         }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public ActionResult Delete(int id)
         {
             var data = _context.Blogs.FirstOrDefault(x => x.BlogId == id);
@@ -86,6 +154,10 @@ namespace TourwebsiteFYP.Areas.AdminArea.Controllers
             {
                 _context.Blogs.Remove(data);
                 _context.SaveChanges();
+
+                // Invalidate public catalog cache so the deletion appears immediately
+                CacheHelper.InvalidatePublicCatalog();
+
                 TempData["SuccessMessage"] = "Blog post deleted successfully!";
             }
             else
@@ -93,6 +165,12 @@ namespace TourwebsiteFYP.Areas.AdminArea.Controllers
                 TempData["ErrorMessage"] = "Blog post not found!";
             }
             return RedirectToAction("Index");
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) _context.Dispose();
+            base.Dispose(disposing);
         }
     }
 }

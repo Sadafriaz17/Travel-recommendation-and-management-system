@@ -1,4 +1,4 @@
-﻿@{
+@{
     ViewBag.Title = "Search Results";
     ViewBag.ActivePage = "";
     Layout = "~/Views/Shared/_Layout.cshtml";
@@ -456,9 +456,11 @@
             <i class="fas fa-search" style="color:#9ca3af; margin-right:-0.25rem;"></i>
             <input type="text" name="query" id="refine-query"
                    value="@searchQuery"
-                   placeholder="Refine your search..." />
+                   placeholder="Refine your search..."
+                   aria-label="Refine your search"
+                   autocomplete="off" />
 
-            <select name="budget" id="refine-budget">
+            <select name="budget" id="refine-budget" aria-label="Budget" autocomplete="off">
                 <option value="" @(string.IsNullOrEmpty(budgetParam) ? "selected" : "")>Any Budget</option>
                 <option value="under500" @(budgetParam == "under500" ? "selected" : "")>Under $500</option>
                 <option value="500-2000" @(budgetParam == "500-2000" ? "selected" : "")>$500  $2,000</option>
@@ -466,7 +468,7 @@
                 <option value="5000plus" @(budgetParam == "5000plus" ? "selected" : "")>$5,000+</option>
             </select>
 
-            <select name="guests" id="refine-guests">
+            <select name="guests" id="refine-guests" aria-label="Number of guests" autocomplete="off">
                 <option value="" @(string.IsNullOrEmpty(guestsParam) || guestsParam == "any" ? "selected" : "")>Any Guests</option>
                 <option value="1" @(guestsParam == "1" ? "selected" : "")>1 Guest</option>
                 <option value="2" @(guestsParam == "2" ? "selected" : "")>2 Guests</option>
@@ -512,7 +514,7 @@
                 {
                     var destImg = !string.IsNullOrEmpty(dest.Image) ? Url.Content(dest.Image) : "/images/no-image.jpg";
                     <a href="@Url.Action("Details", "Destination", new { id = dest.DestinationId })" class="sr-dest-card">
-                        <img src="@destImg" alt="@dest.Name" loading="lazy" />
+                        <img src="@destImg" alt="@dest.Name" class="nexvoy-image-loading" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='/images/no-image.jpg';this.classList.remove('nexvoy-image-loading');" />
                         <div class="sr-overlay">
                             <h4>@dest.Name</h4>
                             <span>@(!string.IsNullOrEmpty(dest.Location) ? dest.Location : "Explore this destination")</span>
@@ -538,7 +540,7 @@
 
                     <a href="@Url.Action("Details", "Package", new { id = pkg.PackageId })" class="pkg-card">
                         <div class="img-wrap">
-                            <img src="@pkgImgUrl" alt="@pkg.PackageName" loading="lazy" />
+                            <img src="@pkgImgUrl" alt="@pkg.PackageName" class="nexvoy-image-loading" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='/images/no-image.jpg';this.classList.remove('nexvoy-image-loading');" />
                         </div>
                         <div class="pkg-body">
                             <h4>@pkg.PackageName</h4>
@@ -564,7 +566,7 @@
 
                     <a href="@Url.Action("Details", "Product", new { id = prod.ProductId })" class="pkg-card">
                         <div class="img-wrap" style="position:relative;">
-                            <img src="@prodImg" alt="@prod.ProductName" loading="lazy" />
+                            <img src="@prodImg" alt="@prod.ProductName" class="nexvoy-image-loading" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='/images/no-image.jpg';this.classList.remove('nexvoy-image-loading');" />
                             @if (!string.IsNullOrEmpty(prod.StockStatus))
                             {
                                 var sl = prod.StockStatus.ToLower();

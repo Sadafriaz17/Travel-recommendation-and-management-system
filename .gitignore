@@ -1,5 +1,6 @@
 Web.config
 Web.secrets.config
+Web.Release.config
 .vs/
 bin/
 obj/

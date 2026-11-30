@@ -9,7 +9,7 @@
     var productTypes = ViewBag.ProductTypes as IEnumerable<TourwebsiteFYP.DB_data_models.ProductType>;
     var products = Model != null ? Model.ToList() : new List<TourwebsiteFYP.DB_data_models.Product>();
 
-    var productsJson = Newtonsoft.Json.JsonConvert.SerializeObject(products.Select(p => new
+    var productsJson = ViewBag.ProductsJson as string ?? Newtonsoft.Json.JsonConvert.SerializeObject(products.Select(p => new
     {
         id = p.ProductId,
         name = p.ProductName,
@@ -17,7 +17,8 @@
         typeName = p.ProductType != null ? p.ProductType.TypeName : "Uncategorized",
         price = p.Price,
         desc = p.Description ?? "",
-        img = !string.IsNullOrEmpty(p.ImageUrl) ? Url.Content(p.ImageUrl) : "",
+        img = TourwebsiteFYP.Helpers.ImagePathHelper.EncodeUrlPath(p.ImageUrl, Url),
+        webpImg = TourwebsiteFYP.Helpers.ImagePathHelper.GetWebpUrlIfExists(p.ImageUrl, Server, Url),
         rating = p.Rating,
         reviewCount = p.ReviewCount,
         stockStatus = p.StockStatus ?? "",
@@ -336,7 +337,13 @@
 
 <section class="hero-wrapper hero-inner">
     <div class="hero-content">
-        <div class="hero-eyebrow"><i class="fas fa-shopping-bag"></i> Travel Store</div>
+        @{
+            ViewBag.HeroCrumbs = new object[] {
+                new { Name = "Home", Url = Url.Action("Index", "Home") },
+                new { Name = "Travel Store", Url = (string)null }
+            };
+        }
+        @Html.Partial("~/Views/Shared/_HeroBreadcrumb.cshtml")
         <h1>Gear Up for<br />Your Adventure</h1>
         <p>Premium travel accessories, gear, and essentials curated for the modern explorer.</p>
 
@@ -352,7 +359,7 @@
                 }
             </div>
 
-            <select class="prod-sort-select" onchange="sortProducts(this.value)">
+            <select id="prodSortSelect" name="prodSort" class="prod-sort-select" aria-label="Sort products" autocomplete="off" onchange="sortProducts(this.value)">
                 <option value="default">Default</option>
                 <option value="price-asc">Price &uarr;</option>
                 <option value="price-desc">Price &darr;</option>
@@ -443,10 +450,21 @@
                 vendor = ' &middot; ' + clean(p.vendorName);
             }
 
+            // Use <picture> only when a verified WebP sibling exists on the server
+            var imgHtml;
+            if (p.webpImg) {
+                imgHtml = '<picture>' +
+                    '<source type="image/webp" srcset="' + p.webpImg + '" />' +
+                    '<img src="' + (p.img || '') + '" alt="' + clean(p.name) + '" class="nexvoy-image-loading" loading="lazy" decoding="async" width="400" height="220" onerror="this.onerror=null;this.src=\'/images/background.jpg\';this.classList.remove(\'nexvoy-image-loading\');" />' +
+                    '</picture>';
+            } else {
+                imgHtml = '<img src="' + (p.img || '') + '" alt="' + clean(p.name) + '" class="nexvoy-image-loading" loading="lazy" decoding="async" width="400" height="220" onerror="this.onerror=null;this.src=\'/images/background.jpg\';this.classList.remove(\'nexvoy-image-loading\');" />';
+            }
+
             return '' +
                 '<div class="nex-prod-card" onclick="window.location.href=\'/Product/Details/' + p.id + '\'">' +
                     '<div class="prod-card-media">' +
-                        '<img src="' + p.img + '" alt="' + clean(p.name) + '" loading="lazy" />' +
+                        imgHtml +
                         '<span class="prod-type-tag">' + clean(p.typeName) + '</span>' +
                         makeStockBadge(p.stockStatus) +
                     '</div>' +

@@ -1,4 +1,4 @@
-﻿@{
+@{
     ViewBag.Title = "Add Blog Post";
     ViewBag.ActiveMenu = "Blogs";
 }
@@ -20,6 +20,7 @@
     <div class="admin-card-body">
         @using (Html.BeginForm("Create", "ManageBlogs", new { area = "AdminArea" }, FormMethod.Post, new { enctype = "multipart/form-data" }))
         {
+            @Html.AntiForgeryToken()
             @Html.ValidationSummary(true, "", new { @class = "validation-summary-errors" })
             <div class="form-grid">
                 <div class="form-group form-grid-1">

@@ -10,14 +10,15 @@ namespace TourwebsiteFYP.Controllers
     {
         private readonly Demo_DevDBEntities _context = new Demo_DevDBEntities();
 
-        public ActionResult Index()
+        public ActionResult Index(string returnUrl = null)
         {
+            ViewBag.ReturnUrl = returnUrl;
             return View();
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult Index(string Email, string Password, bool RememberMe = false)
+        public ActionResult Index(string Email, string Password, bool RememberMe = false, string ReturnUrl = null)
         {
             if (string.IsNullOrWhiteSpace(Email) || string.IsNullOrWhiteSpace(Password))
             {
@@ -48,7 +49,7 @@ namespace TourwebsiteFYP.Controllers
 
             // For vendors: also persist their VendorId so every controller
             // can filter products without a fragile name-match lookup.
-            if (user.UserTypeId == 3)
+            if (user.UserTypeId == 3 && !string.IsNullOrWhiteSpace(user.FullName))
             {
                 var vendor = _context.Vendors
                                  .FirstOrDefault(v => v.VendorName.Contains(user.FullName));
@@ -59,7 +60,7 @@ namespace TourwebsiteFYP.Controllers
                 Session["VendorId"] = null;
             }
 
-            if (RememberMe)
+            if (RememberMe && !string.IsNullOrWhiteSpace(user.Email))
             {
                 Response.Cookies.Add(new System.Web.HttpCookie("RememberedEmail", user.Email)
                 {
@@ -67,8 +68,22 @@ namespace TourwebsiteFYP.Controllers
                 });
             }
 
+            if (!string.IsNullOrEmpty(ReturnUrl) && Url.IsLocalUrl(ReturnUrl))
+            {
+                return Redirect(ReturnUrl);
+            }
+
             // Route to the role-specific dashboard instead of the public Home page.
             return RedirectToAction("Index", "DashboardRouter", new { area = "AdminArea" });
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                _context.Dispose();
+            }
+            base.Dispose(disposing);
         }
     }
 }

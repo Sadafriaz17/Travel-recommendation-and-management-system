@@ -1,4 +1,4 @@
-﻿@model IEnumerable<TourwebsiteFYP.DB_data_models.Booking>
+@model IEnumerable<TourwebsiteFYP.DB_data_models.Booking>
 @{
     ViewBag.Title      = "Manager Dashboard";
     ViewBag.ActiveMenu = "ManagerDashboard";
@@ -233,11 +233,3 @@
     }
     @Html.Partial("~/Areas/AdminArea/Views/Shared/_ProfileSettings.cshtml", profileUser)
 </div>
-
-@section scripts {
-    <style>
-        @@media (max-width: 1024px) {
-            .mgr-grid { grid-template-columns: 1fr !important; }
-        }
-    </style>
-}

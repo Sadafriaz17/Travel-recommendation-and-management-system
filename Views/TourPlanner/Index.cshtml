@@ -1,4 +1,4 @@
-﻿@* =====================================================
+@* =====================================================
     NEXVOY DESTINATION RECOMMENDER - Views/TourPlanner/Index.cshtml
     ===================================================== *@
 @{
@@ -448,12 +448,13 @@
 @* HERO *@
 <section class="hero-wrapper hero-inner">
     <div class="hero-content">
-        <div class="hero-breadcrumb">
-            <a href="@Url.Action("Index", "Home")">Home</a>
-            <i class="fas fa-chevron-right"></i>
-            <span>Destination Recommender</span>
-        </div>
-        <div class="hero-eyebrow"><i class="fas fa-sparkles"></i> Powered by AI</div>
+        @{
+            ViewBag.HeroCrumbs = new object[] {
+                new { Name = "Home", Url = Url.Action("Index", "Home") },
+                new { Name = "Destination Recommender", Url = (string)null }
+            };
+        }
+        @Html.Partial("~/Views/Shared/_HeroBreadcrumb.cshtml")
         <h1>Find Your Destination</h1>
         <p>Tell us the weather you like, your budget and what you enjoy. We rank real destinations by how well they match.</p>
     </div>
@@ -493,11 +494,11 @@
                 <div class="ai-grid-2">
                     <div class="ai-field">
                         <label for="Temperature">Preferred average temperature (°C) *</label>
-                        <input type="number" id="Temperature" name="Temperature" min="-50" max="50" step="0.5" value="22" required />
+                        <input type="number" id="Temperature" name="Temperature" min="-50" max="50" step="0.5" value="25" placeholder="e.g. 25" autocomplete="off" required />
                     </div>
                     <div class="ai-field">
                         <label for="Budget">Budget per night *</label>
-                        <select id="Budget" name="Budget">
+                        <select id="Budget" name="Budget" autocomplete="off">
                             <option value="Budget">Budget (under $75)</option>
                             <option value="Mid-range" selected>Mid-range ($75–$220)</option>
                             <option value="Luxury">Luxury ($220+)</option>
@@ -508,7 +509,7 @@
                 <div class="ai-grid-2" style="margin-top:1.25rem;">
                     <div class="ai-field">
                         <label for="Region">Preferred region <span style="color:#9ca3af;">(optional)</span></label>
-                        <select id="Region" name="Region">
+                        <select id="Region" name="Region" autocomplete="off">
                             <option value="">Anywhere</option>
                             <option value="africa">Africa</option>
                             <option value="asia">Asia</option>
@@ -524,17 +525,17 @@
                 <div class="ai-grid-2" style="margin-top:1.25rem;">
                     <div class="ai-field">
                         <label for="TravelStartDate">Trip from <span style="color:#9ca3af;">(optional, needed for packing lists)</span></label>
-                        <input type="date" id="TravelStartDate" name="TravelStartDate" />
+                        <input type="date" id="TravelStartDate" name="TravelStartDate" autocomplete="off" />
                     </div>
                     <div class="ai-field">
                         <label for="TravelEndDate">Trip to <span style="color:#9ca3af;">(optional, needed for packing lists)</span></label>
-                        <input type="date" id="TravelEndDate" name="TravelEndDate" />
+                        <input type="date" id="TravelEndDate" name="TravelEndDate" autocomplete="off" />
                     </div>
                 </div>
 
                 <div class="nv-datehint" id="dateHint">
                     <i class="fas fa-cloud-sun"></i>
-                    <span>Choose both dates to use a live weather forecast when your trip is within the next 16 days. Otherwise typical monthly climate is used. Leave both empty to skip.</span>
+                    <span>MET Norway live forecasts cover only available forecast days (about 9 days); monthly climate averages fill trip days without forecast data. Choose both dates to personalize the estimate, or leave both empty to skip.</span>
                 </div>
 
                 <div style="margin-top:1.5rem;">
@@ -568,7 +569,7 @@
 <div class="container">
     <div class="ai-loader" id="aiLoader" style="display:none;">
         <div class="ai-spinner"></div>
-        <p>Finding your best matches… the first request can take up to a minute.</p>
+        <p id="aiLoaderText">The AI is waking up, this can take up to a minute.</p>
     </div>
 </div>
 
@@ -637,7 +638,7 @@
 
                 if (!s && !e) {
                     setHint('', 'fa-cloud-sun',
-                        'Choose both dates to use a live weather forecast when your trip is within the next 16 days. Otherwise typical monthly climate is used. Leave both empty to skip.');
+                        'MET Norway live forecasts cover only available forecast days (about 9 days); monthly climate averages fill trip days without forecast data. Choose both dates to personalize the estimate, or leave both empty to skip.');
                 } else if (!s || !e) {
                     setHint('far', 'fa-circle-info',
                         'Please choose both a start and an end date, or clear them.');
@@ -645,14 +646,20 @@
                     setHint('bad', 'fa-circle-exclamation',
                         'The start date is after the end date. Please fix the dates.');
                 } else {
-                    var limit = new Date();
-                    limit.setDate(limit.getDate() + 15);
-                    if (e <= iso(limit)) {
-                        setHint('ok', 'fa-cloud-sun-rain',
-                            'Your trip is inside the 16-day window, so a live weather forecast will be used.');
+                    var today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    var forecastEnd = new Date(today);
+                    forecastEnd.setDate(forecastEnd.getDate() + 8);
+                    var todayIso = iso(today);
+                    var forecastEndIso = iso(forecastEnd);
+                    if (s <= forecastEndIso && e >= todayIso) {
+                        var allDaysInWindow = s >= todayIso && e <= forecastEndIso;
+                        setHint('ok', 'fa-cloud-sun-rain', allDaysInWindow
+                            ? 'Your dates are within roughly the 9-day MET Norway forecast window. Live forecasts are used only for available days; monthly climate averages fill any unavailable trip days.'
+                            : 'Your trip overlaps roughly the 9-day MET Norway forecast window. Live forecasts are used only for available days; monthly climate averages fill the remaining unavailable trip days.');
                     } else {
                         setHint('far', 'fa-calendar-days',
-                            'Your trip is beyond the 16-day forecast window, so typical monthly climate will be used instead.');
+                            'Your trip is outside roughly the 9-day MET Norway forecast window. Monthly climate averages fill days without available live forecasts.');
                     }
                 }
             }
@@ -738,36 +745,57 @@
                 if (a.y === b.y) return MON[a.m - 1] + ' ' + a.d + ' – ' + MON[b.m - 1] + ' ' + b.d + ', ' + a.y;
                 return MON[a.m - 1] + ' ' + a.d + ', ' + a.y + ' – ' + MON[b.m - 1] + ' ' + b.d + ', ' + b.y;
             }
-            function numOrNull(v) { if (v == null || v === '') return null; var n = Number(v); return isNaN(n) ? null : n; }
-            function isForecast(d) { return !!d && d.weather_source === 'open_meteo_forecast'; }
+            function numOrNull(v) { if (v == null || v === '') return null; var n = Number(v); return isFinite(n) ? n : null; }
+            function weatherKind(d) {
+                var source = String(d && d.weather_source || '').toLowerCase();
+                if (source.indexOf('hybrid') !== -1) return 'hybrid';
+                if (source.indexOf('forecast') !== -1 || source.indexOf('live') !== -1) return 'forecast';
+                if (source.indexOf('monthly') !== -1 || source.indexOf('climate') !== -1) return 'climate';
+                return '';
+            }
+            function isForecast(d) { return weatherKind(d) === 'forecast' || weatherKind(d) === 'hybrid'; }
 
             function weatherPill(d) {
                 if (!d || !d.weather_source) return '';
-                if (isForecast(d)) {
-                    var t = formatTrip(tripDates.start, tripDates.end);
-                    return '<span class="nv-pill">' +
-                        '<i class="fas fa-cloud-sun-rain"></i> <strong>Live forecast</strong>' +
-                        (t ? ' · ' + esc(t) : '') + '</span>';
-                }
-                var s = parseIso(tripDates.start);
+                var kind = weatherKind(d);
+                var source = String(d.weather_source || '').toLowerCase();
+                var t = formatTrip(tripDates.start, tripDates.end);
+                var label = kind === 'hybrid'
+                    ? 'MET Norway forecast + monthly climate fallback'
+                    : kind === 'forecast'
+                        ? (source.indexOf('met_norway') !== -1
+                            ? 'MET Norway live forecast for available days'
+                            : 'Live forecast for available days')
+                        : kind === 'climate'
+                            ? 'Typical monthly climate'
+                            : 'Weather estimate';
                 return '<span class="nv-pill">' +
-                    '<i class="fas fa-calendar-days"></i> <strong>Typical monthly climate</strong>' +
-                    (s ? ' · ' + MONTHS[s.m - 1] : '') + '</span>';
+                    '<i class="fas ' + (kind === 'climate' ? 'fa-calendar-days' : 'fa-cloud-sun-rain') + '"></i> <strong>' +
+                    label + '</strong>' + (t ? ' · ' + esc(t) : '') + '</span>';
             }
 
             function tempChip(dest, data) {
                 var f = numOrNull(dest.forecast_avg_temp);
-                var t = numOrNull(dest.avg_temp);
-                if (isForecast(data) && f != null) {
-                    return '<span class="nv-chip"><i class="fas fa-cloud-sun"></i> ' +
-                        f.toFixed(1) + '°C forecast average</span>';
-                }
-                if (t != null) {
-                    var tag = isForecast(data) ? 'typical (no forecast for this city)' : 'average';
-                    return '<span class="nv-chip"><i class="fas fa-temperature-half"></i> ' +
-                        t.toFixed(1) + '°C ' + tag + '</span>';
-                }
-                return '';
+                var monthly = numOrNull(dest.month_temp);
+                if (monthly == null) monthly = numOrNull(dest.avg_temp);
+                if (f == null && monthly == null) return '';
+
+                var source = String(dest.temperature_source || '').toLowerCase();
+                var sourceKind = weatherKind({ weather_source: source });
+                var kind = sourceKind || weatherKind(data);
+                var forecastSource = source + ' ' + String(data && data.weather_source || '').toLowerCase();
+                var value = f != null ? f : monthly;
+                var label = f != null
+                    ? (kind === 'hybrid' ? 'forecast/climate estimate' :
+                        kind === 'climate' ? 'forecast value (source reports monthly climate)' :
+                            kind === 'forecast' && forecastSource.indexOf('met_norway') !== -1
+                                ? 'MET Norway live forecast average'
+                                : kind === 'forecast' ? 'live forecast average' : 'forecast average')
+                    : (kind === 'forecast' || kind === 'hybrid' || source.indexOf('fallback') !== -1
+                        ? 'monthly climate fallback' : 'monthly climate average');
+                var icon = f != null ? 'fa-cloud-sun' : 'fa-temperature-half';
+                return '<span class="nv-chip"><i class="fas ' + icon + '"></i> ' +
+                    value.toFixed(1) + '°C ' + label + '</span>';
             }
 
             function snapshot() {
@@ -831,26 +859,67 @@
                     Seclusion: (ctx.prefs && ctx.prefs.Seclusion) || '3'
                 };
 
+                if (!antiForgeryToken()) {
+                    setPackMessage(outBox, 'Your session or security token has expired. Please refresh the page and try again.', 'error');
+                    return;
+                }
+
                 button.disabled = true;
                 setPackMessage(outBox, 'Generating packing list…', 'info');
 
-                fetch(endpoint, {
-                    method: 'POST',
-                    credentials: 'same-origin',
-                    headers: {
-                        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-                        'X-Requested-With': 'XMLHttpRequest'
-                    },
-                    body: encodeObject(body)
-                })
-                    .then(function (r) {
+                var packBody = encodeObject(body);
+                function attemptInlinePack(attempt) {
+                    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+                    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 65000) : null;
+
+                    return fetch(endpoint, {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        body: packBody,
+                        signal: ctrl ? ctrl.signal : undefined
+                    }).then(function (r) {
+                        if (timer) clearTimeout(timer);
+                        var ctype = (r.headers.get('content-type') || '').toLowerCase();
                         return r.text().then(function (t) {
-                            var json;
-                            try { json = JSON.parse(t); }
-                            catch (e) { throw new Error('The server returned an invalid response.'); }
+                            var json = null;
+                            if (ctype.indexOf('application/json') !== -1 || (t && t.trim().charAt(0) === '{')) {
+                                try { json = JSON.parse(t); } catch (e) { json = null; }
+                            }
+                            var isTransient = r.status === 502 || r.status === 503 || r.status === 504;
+                            if (isTransient && attempt < 1) {
+                                setPackMessage(outBox, 'Packing service is waking up, retrying…', 'info');
+                                return waitMs(5000).then(function () { return attemptInlinePack(attempt + 1); });
+                            }
+                            if (!json) {
+                                if (r.status === 400 || r.status === 401 || r.status === 403) {
+                                    throw new Error('Your session or security token has expired. Please refresh the page and try again.');
+                                }
+                                if (isTransient) {
+                                    throw new Error('The packing service is not answering right now. Please try again in a minute.');
+                                }
+                                throw new Error('The server encountered an unexpected error. Please refresh the page and try again.');
+                            }
                             return { ok: r.ok, json: json };
                         });
-                    })
+                    }).catch(function (err) {
+                        if (timer) clearTimeout(timer);
+                        var isAbortOrNet = err && (err.name === 'AbortError' || err instanceof TypeError);
+                        if (isAbortOrNet && attempt < 1) {
+                            setPackMessage(outBox, 'Packing service is waking up, retrying…', 'info');
+                            return waitMs(5000).then(function () { return attemptInlinePack(attempt + 1); });
+                        }
+                        if (err && err.name === 'AbortError') {
+                            throw new Error('The packing service is not answering right now. Please try again in a minute.');
+                        }
+                        throw err;
+                    });
+                }
+
+                attemptInlinePack(0)
                     .then(function (res) {
                         button.disabled = false;
                         if (!res.ok || !res.json || !res.json.success) {
@@ -1098,16 +1167,102 @@
                 isSubmitting = v;
                 submitBtn.disabled = v;
                 submitBtn.innerHTML = v
-                    ? '<i class="fas fa-spinner fa-spin"></i> Finding destinations...'
+                    ? '<i class="fas fa-spinner fa-spin"></i> Finding destinations... <small style="display:block;font-size:.7em;font-weight:400;margin-top:2px;opacity:.8;">(First use may take up to 30 s — AI is warming up)</small>'
                     : '<i class="fas fa-magic"></i> Show My Top 5';
+            }
+
+            function waitMs(ms) {
+                return new Promise(function (resolve) { setTimeout(resolve, ms); });
+            }
+
+            async function postWithWakeupRetry(url, bodyStr, cur) {
+                var retryDelays = [5000];
+                var loaderText = document.getElementById('aiLoaderText');
+
+                for (var attempt = 0; attempt <= retryDelays.length; attempt++) {
+                    if (cur !== requestNumber) return null;
+
+                    if (attempt > 0 && loaderText) {
+                        loaderText.textContent = 'The AI is still waking up, retrying (1/1)…';
+                    }
+
+                    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+                    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 65000) : null;
+
+                    try {
+                        var response = await fetch(url, {
+                            method: 'POST',
+                            credentials: 'same-origin',
+                            headers: {
+                                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                                'X-Requested-With': 'XMLHttpRequest'
+                            },
+                            body: bodyStr,
+                            signal: ctrl ? ctrl.signal : undefined
+                        });
+                        if (timer) clearTimeout(timer);
+
+                        var ctype = (response.headers.get('content-type') || '').toLowerCase();
+                        var text = await response.text();
+                        var isJson = ctype.indexOf('application/json') !== -1;
+                        var json = null;
+
+                        if (isJson || (text && text.trim().charAt(0) === '{')) {
+                            try { json = JSON.parse(text); } catch (e) { json = null; }
+                        }
+
+                        var isWakeupStatus = response.status === 502 || response.status === 503 || response.status === 504;
+                        if (isWakeupStatus && attempt < retryDelays.length) {
+                            await waitMs(retryDelays[attempt]);
+                            continue;
+                        }
+
+                        if (!json) {
+                            if (response.status === 400 || response.status === 401 || response.status === 403) {
+                                throw new Error('Your session or security token has expired. Please refresh the page and try again.');
+                            }
+                            if (isWakeupStatus) {
+                                throw new Error('The recommendation service is not answering right now. Please try again in a minute.');
+                            }
+                            throw new Error('The server encountered an unexpected error. Please refresh the page and try again.');
+                        }
+
+                        return { response: response, json: json };
+                    } catch (err) {
+                        if (timer) clearTimeout(timer);
+                        var isAbortOrNet = err && (err.name === 'AbortError' || err instanceof TypeError);
+                        if (isAbortOrNet && attempt < retryDelays.length) {
+                            await waitMs(retryDelays[attempt]);
+                            continue;
+                        }
+                        if (err && err.name === 'AbortError') {
+                            throw new Error('The recommendation service is not answering right now. Please try again in a minute.');
+                        }
+                        throw err;
+                    }
+                }
             }
 
             async function generate() {
                 if (isSubmitting) return;
                 hideError();
 
+                var tempEl = document.getElementById('Temperature');
+                var tempVal = tempEl ? parseFloat(tempEl.value) : NaN;
+                if (isNaN(tempVal) || tempVal < -50 || tempVal > 50) {
+                    results.style.display = 'none';
+                    showError('Please enter a preferred temperature between -50 and 50 °C.');
+                    return;
+                }
+
                 var dErr = checkDates();
                 if (dErr) { results.style.display = 'none'; showError(dErr); return; }
+
+                if (!antiForgeryToken()) {
+                    results.style.display = 'none';
+                    showError('Your session or security token has expired. Please refresh the page and try again.');
+                    return;
+                }
 
                 var cur = ++requestNumber;
 
@@ -1116,29 +1271,22 @@
                 window.NV_CTX = lastSubmittedSnapshot;
                 window.NV_RESULTS = null;
 
+                var loaderText = document.getElementById('aiLoaderText');
+                if (loaderText) loaderText.textContent = 'The AI is waking up, this can take up to a minute.';
+
                 results.style.display = 'none';
                 loader.style.display = 'block';
                 setSubmitting(true);
 
                 try {
-                    var response = await fetch(form.action, {
-                        method: 'POST',
-                        credentials: 'same-origin',
-                        headers: {
-                            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-                            'X-Requested-With': 'XMLHttpRequest'
-                        },
-                        body: serialize(form)
-                    });
+                    var res = await postWithWakeupRetry(form.action, serialize(form), cur);
+                    if (!res || cur !== requestNumber) return;
 
-                    var json;
-                    try { json = await response.json(); }
-                    catch (e) { throw new Error('The server returned an invalid response.'); }
-
-                    if (cur !== requestNumber) return;
+                    var response = res.response;
+                    var json = res.json;
 
                     if (!response.ok || !json || json.success !== true) {
-                        throw new Error(json && json.error ? json.error : 'Could not retrieve destination recommendations.');
+                        throw new Error(json && json.error ? json.error : 'The recommendation service is not answering right now. Please try again in a minute.');
                     }
                     if (!json.data || !Array.isArray(json.data.results) || json.data.results.length === 0) {
                         throw new Error('No destinations were returned. Please try different preferences.');
@@ -1148,7 +1296,7 @@
                     render(json.data);
                 } catch (error) {
                     if (cur === requestNumber) {
-                        showError(error && error.message ? error.message : 'Could not get recommendations.');
+                        showError(error && error.message ? error.message : 'The recommendation service is not answering right now. Please try again in a minute.');
                     }
                 } finally {
                     if (cur === requestNumber) {
@@ -1169,5 +1317,35 @@
 
     <script>
         window.NV_PACK_URL = '@Url.Action("Packing", "TourPlanner")';
+    </script>
+
+    <script>
+        // ── Render AI warm-up ping ──────────────────────────────────────────────
+        // Fire-and-forget: wake the Render.com free-tier APIs when the user lands
+        // on this page so they are warm by the time the form is submitted.
+        // Uses a 65-second timeout so Render free-tier cold starts can finish booting. Never blocks the page or shows an error.
+        (function () {
+            var TOUR_API    = 'https://nexvoy-api.onrender.com/health';
+            var PACKING_API = 'https://nexvoy-packing-assistant-api.onrender.com/health';
+
+            function ping(url) {
+                try {
+                    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+                    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 65000) : null;
+                    fetch(url, {
+                        method: 'GET',
+                        mode: 'no-cors',
+                        signal: ctrl ? ctrl.signal : undefined
+                    }).then(function () {
+                        if (timer) clearTimeout(timer);
+                    }).catch(function () {
+                        if (timer) clearTimeout(timer);
+                    });
+                } catch (e) { /* ignore */ }
+            }
+
+            ping(TOUR_API);
+            ping(PACKING_API);
+        })();
     </script>
 }

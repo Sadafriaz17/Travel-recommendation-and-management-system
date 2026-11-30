@@ -56,7 +56,9 @@
             flex: 1 1 46%;
             padding: 3rem 3rem 0 3rem;
             overflow: hidden;
-            background-image: url('/images/login.jpg'); /* or signup.jpg */
+            background-color: #0f172a;
+            background-image: url('/Images/login.jpg');
+            background-image: image-set(url('/Images/login.webp') type('image/webp'), url('/Images/login.jpg') type('image/jpeg'));
             background-size: cover;
             background-position: center;
             background-repeat: no-repeat;
@@ -529,15 +531,16 @@
 
             <form action="@Url.Action("Index", "Login")" method="post" id="loginForm" novalidate>
                 @Html.AntiForgeryToken()
+                @Html.Hidden("ReturnUrl", ViewBag.ReturnUrl as string)
 
                 <div class="field-group">
-                    <input type="email" id="email" name="Email" placeholder=" " required />
+                    <input type="email" id="email" name="Email" placeholder=" " autocomplete="email" required />
                     <label for="email">Email address</label>
                     <i class="fas fa-envelope field-icon"></i>
                 </div>
 
                 <div class="field-group">
-                    <input type="password" id="password" name="Password" placeholder=" " required minlength="6" />
+                    <input type="password" id="password" name="Password" placeholder=" " autocomplete="current-password" required minlength="6" />
                     <label for="password">Password</label>
                     <button type="button" class="toggle-pass" data-target="password" aria-label="Show password">
                         <i class="fas fa-eye"></i>

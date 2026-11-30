@@ -1,4 +1,4 @@
-﻿@model IEnumerable<TourwebsiteFYP.DB_data_models.Blog>
+@model IEnumerable<TourwebsiteFYP.DB_data_models.Blog>
 @{
     ViewBag.Title = "Manage Blogs";
     ViewBag.ActiveMenu = "Blogs";
@@ -61,18 +61,20 @@
                                 <td style="font-weight:600;max-width:260px">
                                     <span class="text-truncate-cell">@item.Title</span>
                                 </td>
-                                <td>@(item.User?.FullName ?? "-")</td>
+                                <td>@(item.User?.FullName ?? "Admin")</td>
                                 <td style="color:var(--text-muted)">@(item.CreatedDate?.ToString("MMM d, yyyy") ?? "-")</td>
                                 <td>
                                     <div class="action-group">
                                         <a href="@Url.Action("Edit","ManageBlogs", new { area = "AdminArea", id = item.BlogId })" class="btn-icon btn-icon-edit" title="Edit">
                                             <i class="bi bi-pencil"></i>
                                         </a>
-                                        <a href="@Url.Action("Delete","ManageBlogs", new { area = "AdminArea", id = item.BlogId })"
-                                           class="btn-icon btn-icon-delete" title="Delete"
-                                           onclick="return confirm('Delete this blog post?');">
-                                            <i class="bi bi-trash"></i>
-                                        </a>
+                                        @using (Html.BeginForm("Delete", "ManageBlogs", new { area = "AdminArea", id = item.BlogId }, FormMethod.Post, new { style = "display:inline;", onsubmit = "return confirm('Delete this blog post?');" }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn-icon btn-icon-delete" title="Delete">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        }
                                     </div>
                                 </td>
                             </tr>

@@ -1,8 +1,10 @@
 using System;
 using System.Linq;
 using System.Web.Mvc;
+using System.Web.UI;
 using System.Data.Entity;
 using TourwebsiteFYP.DB_data_models;
+using TourwebsiteFYP.Helpers;
 
 namespace TourwebsiteFYP.Controllers
 {
@@ -12,13 +14,20 @@ namespace TourwebsiteFYP.Controllers
 
         public ActionResult Index()
         {
-            var destination = _context.Destinations
-                .AsNoTracking()
-                .ToList();
+            var destination = CacheHelper.GetOrAdd(CacheHelper.KeyDestinationsList, 10, () =>
+            {
+                _context.Configuration.ProxyCreationEnabled = false;
+                return _context.Destinations
+                    .AsNoTracking()
+                    .OrderByDescending(d => d.DestinationId)
+                    .Take(60)
+                    .ToList();
+            });
 
             return View(destination);
         }
 
+        [OutputCache(Duration = 600, VaryByParam = "none")]
         public ActionResult HomepageDestination()
         {
             var destinations = _context.Destinations

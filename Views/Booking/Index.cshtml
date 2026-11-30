@@ -126,15 +126,15 @@
 
             /* Individual background images for each step */
             .process-icon.step1::before {
-                background-image: url('https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?w=200&h=200&fit=crop');
+                background-image: url('https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?w=200&h=200&q=75&auto=format&fit=crop');
             }
 
             .process-icon.step2::before {
-                background-image: url('https://images.unsplash.com/photo-1556742502-ec7c0e9f34b1?w=200&h=200&fit=crop');
+                background-image: url('https://images.unsplash.com/photo-1556742502-ec7c0e9f34b1?w=200&h=200&q=75&auto=format&fit=crop');
             }
 
             .process-icon.step3::before {
-                background-image: url('https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=200&h=200&fit=crop');
+                background-image: url('https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=200&h=200&q=75&auto=format&fit=crop');
             }
 
         .process-card:hover .process-icon::before {
@@ -194,7 +194,7 @@
                 left: 0;
                 right: 0;
                 bottom: 0;
-                background-image: url('https://images.unsplash.com/photo-1530521954074-e64f6810b32d?q=80&w=2000&auto=format');
+                background-image: url('https://images.unsplash.com/photo-1530521954074-e64f6810b32d?w=1200&q=75&auto=format&fit=crop');
                 background-size: cover;
                 background-position: center;
                 opacity: 0.08;
@@ -588,7 +588,13 @@
 <!-- HERO SECTION -->
 <section class="hero-wrapper hero-inner">
     <div class="hero-content">
-        <div class="hero-eyebrow"><i class="fas fa-shield-halved"></i> Secure Your Journey</div>
+        @{
+            ViewBag.HeroCrumbs = new object[] {
+                new { Name = "Home", Url = Url.Action("Index", "Home") },
+                new { Name = "Book a Tour", Url = (string)null }
+            };
+        }
+        @Html.Partial("~/Views/Shared/_HeroBreadcrumb.cshtml")
         <h1>Book Your<br />Dream Escape</h1>
         <p>Reserve your adventure in seconds. Flexible booking, secure payment, and instant confirmation.</p>
         <div class="hero-actions">
@@ -691,8 +697,8 @@
                         @if (ViewBag.Packages != null)
                         {
                             <div class="form-group">
-                                <label class="form-label">SELECT PACKAGE</label>
-                                <select class="form-select-modern" id="packageSelect">
+                                <label class="form-label" for="packageSelect">SELECT PACKAGE</label>
+                                <select class="form-select-modern" id="packageSelect" name="packageSelect" autocomplete="off">
                                     <option value="" disabled selected>Choose a package</option>
                                     @foreach (var pkg in ViewBag.Packages as IEnumerable<TourwebsiteFYP.DB_data_models.Package>)
                                     {

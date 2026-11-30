@@ -57,7 +57,9 @@
             flex: 1 1 46%;
             padding: 3rem 3rem 0 3rem;
             overflow: hidden;
-            background-image: url('/images/login.jpg'); /* or signup.jpg */
+            background-color: #0f172a;
+            background-image: url('/Images/login.jpg');
+            background-image: image-set(url('/Images/login.webp') type('image/webp'), url('/Images/login.jpg') type('image/jpeg'));
             background-size: cover;
             background-position: center;
             background-repeat: no-repeat;
@@ -532,19 +534,19 @@
                 @Html.AntiForgeryToken()
 
                 <div class="field-group">
-                    <input type="text" id="fullName" name="FullName" placeholder=" " required />
+                    <input type="text" id="fullName" name="FullName" placeholder=" " autocomplete="name" required />
                     <label for="fullName">Full name</label>
                     <i class="fas fa-user field-icon"></i>
                 </div>
 
                 <div class="field-group">
-                    <input type="email" id="email" name="Email" placeholder=" " required />
+                    <input type="email" id="email" name="Email" placeholder=" " autocomplete="email" required />
                     <label for="email">Email address</label>
                     <i class="fas fa-envelope field-icon"></i>
                 </div>
 
                 <div class="field-group">
-                    <input type="password" id="password" name="Password" placeholder=" " required minlength="8" />
+                    <input type="password" id="password" name="Password" placeholder=" " autocomplete="new-password" required minlength="8" />
                     <label for="password">Password</label>
                     <button type="button" class="toggle-pass" data-target="password" aria-label="Show password">
                         <i class="fas fa-eye"></i>
@@ -556,7 +558,7 @@
                 <div class="strength-label" id="strengthLabel"></div>
 
                 <div class="field-group">
-                    <input type="password" id="confirmPassword" name="ConfirmPassword" placeholder=" " required />
+                    <input type="password" id="confirmPassword" name="ConfirmPassword" placeholder=" " autocomplete="new-password" required />
                     <label for="confirmPassword">Confirm password</label>
                     <button type="button" class="toggle-pass" data-target="confirmPassword" aria-label="Show password">
                         <i class="fas fa-eye"></i>

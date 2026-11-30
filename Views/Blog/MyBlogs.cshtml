@@ -1,0 +1,234 @@
+﻿@model IEnumerable<TourwebsiteFYP.DB_data_models.Blog>
+@{
+    ViewBag.Title = "My Blogs";
+    ViewBag.ActivePage = "Blog";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+@section HeadStyles {
+    <style>
+        .myblogs-wrap {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 3rem 16px 5rem;
+        }
+        .myblogs-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .myblogs-top h2 {
+            font-size: clamp(1.35rem, 4vw, 1.85rem);
+            font-weight: 700;
+            color: var(--text-dark, #1a1a1a);
+            margin: 0;
+        }
+        .myblogs-alert {
+            padding: 0.9rem 1.2rem;
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+            font-size: 0.92rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+        .myblogs-alert-ok { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+        .myblogs-alert-err { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+
+        .myblogs-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        .myblog-item {
+            display: grid;
+            grid-template-columns: 140px 1fr auto;
+            gap: 1.25rem;
+            align-items: center;
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 16px;
+            padding: 1rem;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.04);
+        }
+        .myblog-thumb {
+            width: 140px;
+            height: 95px;
+            border-radius: 10px;
+            object-fit: cover;
+            background: #f3f4f6;
+        }
+        .myblog-info { min-width: 0; }
+        .myblog-title {
+            font-size: 1.08rem;
+            font-weight: 700;
+            color: #1a1a1a;
+            margin-bottom: 0.35rem;
+            word-break: break-word;
+        }
+        .myblog-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.65rem;
+            font-size: 0.82rem;
+            color: #6b7280;
+        }
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.25rem 0.7rem;
+            border-radius: 50px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .status-published { background: #ecfdf5; color: #059669; }
+        .status-hidden { background: #fef2f2; color: #dc2626; }
+
+        .myblog-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        .btn-mb {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            min-height: 44px;
+            padding: 0.55rem 1rem;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border: 1px solid #e5e7eb;
+            background: #fff;
+            color: #1a1a1a;
+            cursor: pointer;
+            text-decoration: none;
+            transition: 0.2s;
+        }
+        .btn-mb:hover { background: #f3f4f6; color: #1a1a1a; }
+        .btn-mb-edit { border-color: #bfdbfe; color: #2563eb; background: #eff6ff; }
+        .btn-mb-edit:hover { background: #dbeafe; color: #1d4ed8; }
+        .btn-mb-del { border-color: #fecaca; color: #dc2626; background: #fef2f2; }
+        .btn-mb-del:hover { background: #fee2e2; color: #b91c1c; }
+
+        .myblogs-empty {
+            text-align: center;
+            padding: 4rem 1.5rem;
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 16px;
+        }
+        .myblogs-empty i { font-size: 2.5rem; color: #9ca3af; margin-bottom: 1rem; }
+
+        @@media (max-width: 768px) {
+            .myblog-item {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+            .myblog-thumb {
+                width: 100%;
+                height: 180px;
+            }
+            .myblog-actions {
+                width: 100%;
+            }
+            .myblog-actions > *,
+            .myblog-actions form {
+                flex: 1 1 auto;
+            }
+            .myblog-actions form button {
+                width: 100%;
+            }
+        }
+    </style>
+}
+
+<section class="hero-wrapper hero-inner">
+    <div class="hero-content">
+        @{
+            ViewBag.HeroCrumbs = new object[] {
+                new { Name = "Home", Url = "/" },
+                new { Name = "My Blogs", Url = (string)null }
+            };
+        }
+        @Html.Partial("~/Views/Shared/_HeroBreadcrumb.cshtml")
+        <h1>My Blogs</h1>
+        <p>Manage, edit, and publish your travel stories.</p>
+    </div>
+</section>
+
+<div class="myblogs-wrap">
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="myblogs-alert myblogs-alert-ok">
+            <i class="fas fa-check-circle"></i> @TempData["SuccessMessage"]
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="myblogs-alert myblogs-alert-err">
+            <i class="fas fa-exclamation-circle"></i> @TempData["ErrorMessage"]
+        </div>
+    }
+
+    <div class="myblogs-top">
+        <h2>Your Stories (@(Model != null ? Model.Count() : 0))</h2>
+        <a href="@Url.Action("Create", "Blog")" class="btn-primary">
+            <i class="fas fa-plus"></i> Write a Blog
+        </a>
+    </div>
+
+    @if (Model != null && Model.Any())
+    {
+        <div class="myblogs-list">
+            @foreach (var item in Model)
+            {
+                var img = !string.IsNullOrEmpty(item.FeaturedImage) ? item.FeaturedImage : "/images/default-blog.jpg";
+                var date = item.CreatedDate?.ToString("MMM dd, yyyy") ?? "-";
+
+                <div class="myblog-item">
+                    <img src="@img" alt="@item.Title" class="myblog-thumb nexvoy-image-loading" loading="lazy" decoding="async" width="140" height="95" onerror="this.onerror=null;this.src='/images/default-blog.jpg';this.classList.remove('nexvoy-image-loading');" />
+                    <div class="myblog-info">
+                        <div class="myblog-title">@item.Title</div>
+                        <div class="myblog-meta">
+                            <span><i class="fas fa-calendar-alt"></i> @date</span>
+                            <span class="status-badge status-published">Published</span>
+                        </div>
+                    </div>
+                    <div class="myblog-actions">
+                        <a href="@Url.Action("Details", "Blog", new { id = item.BlogId })" class="btn-mb">
+                            <i class="fas fa-eye"></i> View
+                        </a>
+                        <a href="@Url.Action("Edit", "Blog", new { id = item.BlogId })" class="btn-mb btn-mb-edit">
+                            <i class="fas fa-pen"></i> Edit
+                        </a>
+                        @using (Html.BeginForm("Delete", "Blog", new { id = item.BlogId }, FormMethod.Post, new { onsubmit = "return confirm('Delete this blog post?');" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn-mb btn-mb-del">
+                                <i class="fas fa-trash"></i> Delete
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="myblogs-empty">
+            <i class="fas fa-pen-nib"></i>
+            <h3>You haven't written any blogs yet</h3>
+            <p style="color:#6b7280;margin:0.5rem 0 1.5rem;">Share your travel experiences and tips with the NEXVOY community.</p>
+            <a href="@Url.Action("Create", "Blog")" class="btn-primary">Write Your First Blog</a>
+        </div>
+    }
+</div>
+

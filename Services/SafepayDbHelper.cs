@@ -264,5 +264,73 @@ WHERE  PaymentId      = @id;";
                 cmd.ExecuteNonQuery();
             }
         }
+
+        /// <summary>
+        /// Atomically inserts a SafepayPaymentAttempt row and stamps Payment.SafepayTracker
+        /// inside a single SQL transaction so partial state is never left behind.
+        /// </summary>
+        public static int RecordAttemptAndStampPayment(
+            int     paymentId,
+            int     bookingId,
+            string  trackerToken,
+            decimal amount,
+            string  currency = "USD")
+        {
+            if (string.IsNullOrWhiteSpace(trackerToken))
+                throw new ArgumentNullException("trackerToken");
+
+            const string insertSql = @"
+INSERT INTO dbo.SafepayPaymentAttempt
+    (PaymentId, BookingId, TrackerToken, Amount, Currency, Status, CreatedAt)
+VALUES
+    (@PaymentId, @BookingId, @TrackerToken, @Amount, @Currency, 'Initiated', GETDATE());
+SELECT CAST(SCOPE_IDENTITY() AS INT);";
+
+            const string updateSql = @"
+UPDATE dbo.Payment
+SET    SafepayTracker = @tracker
+WHERE  PaymentId      = @id;";
+
+            using (var conn = new SqlConnection(GetSqlConnectionString()))
+            {
+                conn.Open();
+                using (var tx = conn.BeginTransaction())
+                {
+                    try
+                    {
+                        int attemptId;
+                        using (var insertCmd = new SqlCommand(insertSql, conn, tx))
+                        {
+                            insertCmd.Parameters.Add("@PaymentId",    SqlDbType.Int).Value           = paymentId;
+                            insertCmd.Parameters.Add("@BookingId",    SqlDbType.Int).Value           = bookingId;
+                            insertCmd.Parameters.Add("@TrackerToken", SqlDbType.NVarChar, 255).Value = trackerToken;
+                            var amtParam = insertCmd.Parameters.Add("@Amount", SqlDbType.Decimal);
+                            amtParam.Value     = amount;
+                            amtParam.Precision = 18;
+                            amtParam.Scale     = 2;
+                            insertCmd.Parameters.Add("@Currency", SqlDbType.NVarChar, 10).Value =
+                                string.IsNullOrWhiteSpace(currency) ? "USD" : currency;
+
+                            attemptId = Convert.ToInt32(insertCmd.ExecuteScalar());
+                        }
+
+                        using (var updateCmd = new SqlCommand(updateSql, conn, tx))
+                        {
+                            updateCmd.Parameters.Add("@tracker", SqlDbType.NVarChar, 255).Value = trackerToken;
+                            updateCmd.Parameters.Add("@id",      SqlDbType.Int).Value           = paymentId;
+                            updateCmd.ExecuteNonQuery();
+                        }
+
+                        tx.Commit();
+                        return attemptId;
+                    }
+                    catch
+                    {
+                        tx.Rollback();
+                        throw;
+                    }
+                }
+            }
+        }
     }
 }

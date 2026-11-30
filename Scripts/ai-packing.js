@@ -219,31 +219,72 @@
         var today = new Date(); today.setHours(0, 0, 0, 0);
         if (new Date(data.StartDate) < today) { showError('Trip start date cannot be in the past.'); return; }
         if ((data.Adults + data.Children + data.Seniors) < 1) { showError('Please select at least one traveler.'); return; }
+        if (!data.__RequestVerificationToken) {
+            showError('Your session or security token has expired. Please refresh the page and try again.');
+            return;
+        }
 
         requestInProgress = true;
         showLoader(true);
         hideResults();
 
         var endpoint = form.getAttribute('action') || '/PackingAssistant/Generate';
+        var bodyStr = encodeForm(data);
+        var retryDelays = [5000];
 
-        fetch(endpoint, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-                'X-Requested-With': 'XMLHttpRequest'
-            },
-            body: encodeForm(data),
-            credentials: 'same-origin'
-        })
-            .then(function (r) {
+        function attemptFetch(attempt) {
+            var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 65000) : null;
+
+            return fetch(endpoint, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: bodyStr,
+                credentials: 'same-origin',
+                signal: ctrl ? ctrl.signal : undefined
+            }).then(function (r) {
+                if (timer) clearTimeout(timer);
+                var ctype = (r.headers.get('content-type') || '').toLowerCase();
                 return r.text().then(function (t) {
-                    var j;
-                    try { j = JSON.parse(t); }
-                    catch (e) { throw new Error('The server returned an invalid response (HTTP ' + r.status + ').'); }
+                    var j = null;
+                    if (ctype.indexOf('application/json') !== -1 || (t && t.trim().charAt(0) === '{')) {
+                        try { j = JSON.parse(t); } catch (e) { j = null; }
+                    }
+                    var isWakeupStatus = r.status === 502 || r.status === 503 || r.status === 504;
+                    if (isWakeupStatus && attempt < retryDelays.length) {
+                        return new Promise(function (resolve) { setTimeout(resolve, retryDelays[attempt]); })
+                            .then(function () { return attemptFetch(attempt + 1); });
+                    }
+                    if (!j) {
+                        if (r.status === 400 || r.status === 401 || r.status === 403) {
+                            throw new Error('Your session or security token has expired. Please refresh the page and try again.');
+                        }
+                        if (isWakeupStatus) {
+                            throw new Error('The packing service is not answering right now. Please try again in a minute.');
+                        }
+                        throw new Error('The server encountered an unexpected error. Please refresh the page and try again.');
+                    }
                     if (!r.ok) throw new Error(j.error || j.message || ('Request failed: ' + r.status));
                     return j;
                 });
-            })
+            }).catch(function (err) {
+                if (timer) clearTimeout(timer);
+                var isAbortOrNet = err && (err.name === 'AbortError' || err instanceof TypeError);
+                if (isAbortOrNet && attempt < retryDelays.length) {
+                    return new Promise(function (resolve) { setTimeout(resolve, retryDelays[attempt]); })
+                        .then(function () { return attemptFetch(attempt + 1); });
+                }
+                if (err && err.name === 'AbortError') {
+                    throw new Error('The packing service is not answering right now. Please try again in a minute.');
+                }
+                throw err;
+            });
+        }
+
+        attemptFetch(0)
             .then(function (j) {
                 log('MVC response received. success =', j && j.success);
 
@@ -338,13 +379,64 @@
         };
     }
 
+    function weatherSourceLabel(value) {
+        var raw = safeString(value).trim();
+        var source = raw.toLowerCase().replace(/[\s-]+/g, '_');
+        if (source.indexOf('met_norway_hybrid') !== -1) {
+            return 'MET Norway forecast + Open-Meteo Archive climate fallback';
+        }
+        if (source.indexOf('met_norway_forecast') !== -1 ||
+            source.indexOf('met_norway_locationforecast') !== -1 || source === 'met_norway') {
+            return 'Live forecast: MET Norway';
+        }
+        if (source.indexOf('open_meteo_archive') !== -1 ||
+            source.indexOf('monthly_climate') !== -1 || source.indexOf('historical') !== -1) {
+            return 'Historical climate fallback: Open-Meteo Archive';
+        }
+        return raw;
+    }
+
+    function getWeatherSources(data) {
+        var keys = ['weather_source', 'forecast_source', 'climate_source', 'historical_source', 'source'];
+        var values = [];
+
+        function collect(obj) {
+            if (!isObject(obj)) return;
+            keys.forEach(function (key) {
+                var value = obj[key];
+                if (typeof value !== 'string' || !value.trim()) return;
+                var label = weatherSourceLabel(value);
+                if (values.indexOf(label) === -1) values.push(label);
+            });
+        }
+
+        collect(data);
+        collect(data.weather);
+        return values;
+    }
+
+    function collectText(value, output) {
+        if (typeof value === 'string') {
+            if (value.trim()) output.push(value);
+            return;
+        }
+        if (isArray(value)) {
+            value.forEach(function (item) { collectText(item, output); });
+            return;
+        }
+        if (isObject(value)) {
+            var message = firstAvailable(value.message, value.tip, value.description, value.text);
+            if (message != null) collectText(message, output);
+        }
+    }
+
     function normalizeResponse(data) {
         if (typeof data === 'string') {
             try { data = JSON.parse(data); } catch (e) { data = null; }
         }
 
         if (!isObject(data)) {
-            return { weather: null, groups: [], itemsByGroup: {}, tips: [], totalItems: 0 };
+            return { weather: null, weatherSources: [], groups: [], itemsByGroup: {}, tips: [], totalItems: 0 };
         }
 
         var arrays = { ml_items: [], essentials: [], extra_weather_suggestions: [] };
@@ -386,18 +478,12 @@
 
         var tips = [];
         ['notes', 'limitations'].forEach(function (k) {
-            if (isArray(data[k])) {
-                data[k].forEach(function (t) {
-                    if (typeof t === 'string') tips.push(t);
-                    else if (t && typeof t === 'object') {
-                        tips.push(safeString(firstAvailable(t.message, t.tip, t.description, t.text)));
-                    }
-                });
-            }
+            collectText(data[k], tips);
         });
 
         return {
             weather: data.weather || null,
+            weatherSources: getWeatherSources(data),
             groups: order,
             itemsByGroup: itemsByGroup,
             tips: tips.filter(function (t) { return t; }),
@@ -415,8 +501,8 @@
         wrap.innerHTML = '';
 
         // Weather
-        if (normalizedData.weather) {
-            var w = normalizedData.weather;
+        if (normalizedData.weather || normalizedData.weatherSources.length) {
+            var w = normalizedData.weather || {};
             var wParts = [];
 
             if (w.summary) wParts.push(esc(w.summary));
@@ -434,6 +520,9 @@
             if (w.precipitation_level) wParts.push('Precipitation: ' + esc(w.precipitation_level));
             var wind = firstAvailable(w.max_wind_kmh, w.wind_speed_max_kmh);
             if (wind != null) wParts.push('Wind: ' + esc(wind) + ' km/h');
+            normalizedData.weatherSources.forEach(function (source) {
+                wParts.push('Source: ' + esc(source));
+            });
 
             if (wParts.length) {
                 var box = document.createElement('div');

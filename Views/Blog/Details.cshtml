@@ -235,7 +235,14 @@
 <!--  HERO  -->
 <section class="hero-wrapper hero-inner" style="background-image: url('@img');">
     <div class="hero-content">
-        <div class="hero-eyebrow"><i class="fas fa-feather-alt"></i> Travel Story</div>
+        @{
+            ViewBag.HeroCrumbs = new object[] {
+                new { Name = "Home", Url = "/" },
+                new { Name = "Blog", Url = "/Blog" },
+                new { Name = Model.Title, Url = (string)null }
+            };
+        }
+        @Html.Partial("~/Views/Shared/_HeroBreadcrumb.cshtml")
         <h1>@Model.Title</h1>
         <div class="blog-detail-meta">
             <div class="meta-avatar">@initial</div>
@@ -291,7 +298,7 @@
             {
                 var rImg = !string.IsNullOrEmpty(p.FeaturedImage) ? p.FeaturedImage : "/images/default-blog.jpg";
                 <a href="@Url.Action("Details", "Blog", new { id = p.BlogId })" class="related-card">
-                    <img src="@rImg" alt="@p.Title" onerror="this.src='/images/default-blog.jpg'" />
+                    <img src="@rImg" alt="@p.Title" class="nexvoy-image-loading" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='/images/default-blog.jpg';this.classList.remove('nexvoy-image-loading');" />
                     <div class="related-card-body">
                         <h4>@p.Title</h4>
                         <span><i class="fas fa-calendar-alt" style="margin-right:4px;"></i>@(p.CreatedDate?.ToString("MMM dd, yyyy"))</span>

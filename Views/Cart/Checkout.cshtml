@@ -391,7 +391,14 @@
 
 <section class="hero-wrapper hero-inner">
     <div class="hero-content">
-        <div class="hero-eyebrow"><i class="fas fa-lock"></i> Secure Checkout</div>
+        @{
+            ViewBag.HeroCrumbs = new object[] {
+                new { Name = "Home", Url = Url.Action("Index", "Home") },
+                new { Name = "Cart", Url = Url.Action("Index", "Cart") },
+                new { Name = "Checkout", Url = (string)null }
+            };
+        }
+        @Html.Partial("~/Views/Shared/_HeroBreadcrumb.cshtml")
         <h1>Checkout</h1>
         @if (hasPackages && hasProducts)
         {
@@ -437,12 +444,14 @@
                                 <input type="date" id="travelDate" name="travelDate" class="form-control"
                                        value="@defaultDate"
                                        min="@todayStr"
+                                       autocomplete="off"
                                        @(hasPackages ? "required" : "") />
                             </div>
                             <div class="form-group">
                                 <label class="form-label" for="travelers">Number of Travellers</label>
                                 <input type="number" id="travelers" name="travelers" class="form-control"
                                        value="1" min="1" max="20"
+                                       autocomplete="off"
                                        @(hasPackages ? "required" : "") />
                                 <span class="form-hint">Price is per person. Up to 20 travellers per booking.</span>
                             </div>
@@ -458,19 +467,19 @@
                             <label class="form-label" for="fullName">Full Name</label>
                             <input type="text" id="fullName" name="fullName" class="form-control"
                                    value="@(user != null ? user.FullName : "")"
-                                   placeholder="Your full name" required />
+                                   placeholder="Your full name" autocomplete="name" required />
                         </div>
                         <div class="form-group">
                             <label class="form-label" for="email">Email Address</label>
                             <input type="email" id="email" name="email" class="form-control"
                                    value="@(user != null ? user.Email : "")"
-                                   placeholder="you@email.com" required />
+                                   placeholder="you@email.com" autocomplete="email" required />
                         </div>
                         <div class="form-group">
                             <label class="form-label" for="phone">Phone Number</label>
                             <input type="tel" id="phone" name="phone" class="form-control"
                                    value="@(user != null ? user.Phone : "")"
-                                   placeholder="+1 234 567 8900" />
+                                   placeholder="+1 234 567 8900" autocomplete="tel" />
                         </div>
                     </div>
 
@@ -493,7 +502,7 @@
                                 <label class="form-label" for="address">Delivery Address</label>
                                 <input type="text" id="address" name="address" class="form-control"
                                        value="@(user != null ? user.Address : "")"
-                                       placeholder="Street, City, Country" />
+                                       placeholder="Street, City, Country" autocomplete="street-address" />
                             </div>
                         }
 
@@ -509,7 +518,7 @@
                                 }
                             </label>
                             <textarea id="notes" name="notes" class="form-control"
-                                      placeholder="@(hasPackages ? "Dietary needs, room preferences, pickup details..." : "Any special instructions or requests?")"></textarea>
+                                      placeholder="@(hasPackages ? "Dietary needs, room preferences, pickup details..." : "Any special instructions or requests?")" autocomplete="off"></textarea>
                         </div>
                     </div>
 
@@ -771,6 +780,23 @@
 
             updateNotice();
             updateBtnText();
+
+            var checkoutForm = document.getElementById('checkoutForm');
+            var submitted = false;
+            if (checkoutForm && submitBtn) {
+                checkoutForm.addEventListener('submit', function (e) {
+                    if (submitted) {
+                        e.preventDefault();
+                        return;
+                    }
+                    if (typeof checkoutForm.checkValidity === 'function' && !checkoutForm.checkValidity()) {
+                        return;
+                    }
+                    submitted = true;
+                    submitBtn.disabled = true;
+                    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+                });
+            }
         })();
     </script>
 }

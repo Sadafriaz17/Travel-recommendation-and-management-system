@@ -70,6 +70,12 @@
                 <a href="/Destination" class="btn-admin btn-admin-outline" style="width:100%;justify-content:center">
                     <i class="bi bi-geo-alt"></i> Explore Destinations
                 </a>
+                <a href="@Url.Action("Create", "Blog", new { area = "" })" class="btn-admin btn-admin-outline" style="width:100%;justify-content:center">
+                    <i class="bi bi-pen"></i> Write a Blog
+                </a>
+                <a href="@Url.Action("MyBlogs", "Blog", new { area = "" })" class="btn-admin btn-admin-outline" style="width:100%;justify-content:center">
+                    <i class="bi bi-journal-richtext"></i> My Blogs
+                </a>
                 <a href="#profile-section" class="btn-admin btn-admin-outline" style="width:100%;justify-content:center">
                     <i class="bi bi-person-gear"></i> Edit Profile
                 </a>
@@ -177,11 +183,3 @@
     }
     @Html.Partial("~/Areas/AdminArea/Views/Shared/_ProfileSettings.cshtml", profileUser)
 </div>
-
-@section scripts {
-    <style>
-        @@media (max-width: 900px) {
-            .cust-grid { grid-template-columns: 1fr !important; }
-        }
-    </style>
-}

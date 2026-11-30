@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Data.Entity;
 using System.IO;
 using System.Linq;
@@ -6,6 +6,7 @@ using System.Web;
 using System.Web.Mvc;
 using TourwebsiteFYP.DB_data_models;
 using TourwebsiteFYP.Filter;
+using TourwebsiteFYP.Helpers;
 
 namespace TourwebsiteFYP.Areas.AdminArea.Controllers
 {
@@ -99,6 +100,10 @@ namespace TourwebsiteFYP.Areas.AdminArea.Controllers
 
                 _context.Products.Add(model);
                 _context.SaveChanges();
+
+                // Invalidate public catalog cache so the new product appears immediately
+                CacheHelper.InvalidatePublicCatalog();
+
                 TempData["SuccessMessage"] = "Product added successfully!";
                 return RedirectToAction("Index");
             }
@@ -167,6 +172,10 @@ namespace TourwebsiteFYP.Areas.AdminArea.Controllers
                 SaveImage(ImageFile4, path => existing.ImageUrl4 = path);
 
                 _context.SaveChanges();
+
+                // Invalidate public catalog cache so the update appears immediately
+                CacheHelper.InvalidatePublicCatalog();
+
                 TempData["SuccessMessage"] = "Product updated successfully!";
                 return RedirectToAction("Index");
             }
@@ -192,6 +201,10 @@ namespace TourwebsiteFYP.Areas.AdminArea.Controllers
 
             _context.Products.Remove(product);
             _context.SaveChanges();
+
+            // Invalidate public catalog cache so the deletion appears immediately
+            CacheHelper.InvalidatePublicCatalog();
+
             TempData["SuccessMessage"] = "Product deleted successfully!";
             return RedirectToAction("Index");
         }
@@ -202,7 +215,7 @@ namespace TourwebsiteFYP.Areas.AdminArea.Controllers
             if (file != null && file.ContentLength > 0)
             {
                 string path = "/Uploads/" + Path.GetFileName(file.FileName);
-                file.SaveAs(Server.MapPath(path));
+                TourwebsiteFYP.Helpers.ImageOptimizationHelper.SaveOptimizedImage(file, Server.MapPath(path), 1200, 78L, true);
                 setter(path);
             }
         }

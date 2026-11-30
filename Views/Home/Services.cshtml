@@ -499,7 +499,13 @@
 <!-- HERO -->
 <section class="hero-wrapper hero-inner">
     <div class="hero-content">
-        <div class="hero-eyebrow"><i class="fas fa-wand-magic-sparkles"></i> Our Services</div>
+        @{
+            ViewBag.HeroCrumbs = new object[] {
+                new { Name = "Home", Url = "/" },
+                new { Name = "Services", Url = (string)null }
+            };
+        }
+        @Html.Partial("~/Views/Shared/_HeroBreadcrumb.cshtml")
         <h1>Services Built Around<br />Smarter Travel</h1>
         <p>From AI-generated itineraries to a full vendor marketplace, NEXVOY brings together everything you need to plan, book, and enjoy your next trip.</p>
         <div class="hero-actions">
@@ -559,7 +565,10 @@
             <a href="@Url.Action("Index", "Package")" class="btn-primary">Plan a Trip</a>
         </div>
         <div class="svc-featured-visual">
-            <img src="@Url.Content("~/Images/login.jpg")" alt="AI Trip Planner" />
+            <picture>
+                <source srcset="@Url.Content("~/Images/login.webp")" type="image/webp" />
+                <img src="@Url.Content("~/Images/login.jpg")" alt="AI Trip Planner" loading="lazy" width="560" height="420" decoding="async" />
+            </picture>
         </div>
     </div>
 

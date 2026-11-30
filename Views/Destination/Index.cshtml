@@ -1,4 +1,4 @@
-﻿@model IEnumerable<TourwebsiteFYP.DB_data_models.Destination>
+@model IEnumerable<TourwebsiteFYP.DB_data_models.Destination>
 
 @{
     ViewBag.Title = "Destinations";
@@ -6,35 +6,38 @@
     Layout = "~/Views/Shared/_Layout.cshtml";
 
     // CLEAN & RELIABLE IMAGE RESOLVER
-    // Fixes the "Double Encoding" and "Special Character" issues for Destinations
     Func<string, string> ResolveImg = (url) =>
     {
         if (string.IsNullOrWhiteSpace(url))
-            return "https://images.unsplash.com/photo-1501854140801-50d01698950b?w=900&q=85&fit=crop";
+            return "https://images.unsplash.com/photo-1501854140801-50d01698950b?w=600&q=75&auto=format&fit=crop";
 
-        // 1. Normalize slashes (Fixes Windows \ vs Web /)
         url = url.Replace('\\', '/');
 
-        // 2. Handle absolute external URLs
         if (url.StartsWith("http://") || url.StartsWith("https://") || url.StartsWith("//"))
             return url;
 
-        // 3. Ensure path is application-relative
         string path = url;
         if (!path.StartsWith("~/"))
         {
             path = path.StartsWith("/") ? "~" + path : "~/" + path;
         }
 
-        // 4. Resolve the path and handle spaces manually
         string resolved = Url.Content(path);
         return resolved.Replace(" ", "%20");
     };
+
+    var destList = Model.ToList();
+
+    // First 3 go to the featured block; the rest go to the standard grid
+    var featuredDests = destList.Take(3).ToList();
+    var restDests     = destList.Skip(3).ToList();
 }
 
 @section HeadStyles {
     <style>
-        /*  FILTER BAR  */
+        /* ═══════════════════════════════════════
+           FILTER BAR
+        ═══════════════════════════════════════ */
         .dest-filter-wrapper {
             position: relative;
             z-index: 2;
@@ -103,7 +106,9 @@
                 width: 140px;
             }
 
-        /*  GRID SECTION  */
+        /* ═══════════════════════════════════════
+           PAGE WRAPPER
+        ═══════════════════════════════════════ */
         #dest-main {
             max-width: 1200px;
             margin: 0 auto;
@@ -112,7 +117,7 @@
 
         .dest-section-head {
             text-align: center;
-            margin-bottom: 4rem;
+            margin-bottom: 2.5rem;
         }
 
         .dest-section-title {
@@ -122,25 +127,21 @@
             color: #111;
         }
 
-        /*  DESTINATION CARDS  */
-        .dest-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 2rem;
-        }
-
+        /* ═══════════════════════════════════════
+           SHARED CARD STYLES
+        ═══════════════════════════════════════ */
         .dest-card {
             border-radius: 12px;
             overflow: hidden;
             position: relative;
-            height: 320px;
             cursor: pointer;
             display: block;
             text-decoration: none;
             color: inherit;
             box-shadow: 0 4px 20px rgba(0,0,0,0.06);
             transition: transform 0.3s, box-shadow 0.3s;
-            background: #fff;
+            background: #111;
+            /* height controlled by the grid, not by fixed values */
         }
 
             .dest-card:hover {
@@ -148,17 +149,12 @@
                 box-shadow: 0 12px 30px rgba(0,0,0,0.1);
             }
 
-            .dest-card.featured {
-                grid-column: 1 / 3;
-                grid-row: 1 / 3;
-                height: auto;
-                min-height: 650px;
-            }
-
         .card-img {
             width: 100%;
             height: 100%;
             overflow: hidden;
+            position: absolute;
+            inset: 0;
         }
 
             .card-img img {
@@ -180,13 +176,30 @@
             color: #fff;
         }
 
+        .card-region {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            opacity: 0.85;
+            margin-bottom: 0.3rem;
+        }
+
         .card-name {
             font-size: 1.25rem;
             font-weight: 700;
+            margin: 0 0 0.4rem;
+            line-height: 1.25;
         }
 
-        .dest-card.featured .card-name {
-            font-size: 2rem;
+        .card-meta {
+            font-size: 0.82rem;
+            opacity: 0.8;
+            margin-bottom: 0.75rem;
+        }
+
+        .card-cta {
+            margin-top: 0.25rem;
         }
 
         .explore-btn {
@@ -200,28 +213,148 @@
             font-weight: 600;
             font-size: 0.85rem;
             text-decoration: none;
+            white-space: nowrap;
         }
 
-        /*  RESPONSIVE  */
+        /* ═══════════════════════════════════════
+           FEATURED BLOCK  (first 3 destinations)
+           Left column = large card (2fr)
+           Right column = 2 equal small cards (1fr)
+        ═══════════════════════════════════════ */
+        #dest-featured {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+            /* Total block height is driven by min-height of the large card */
+        }
+
+        /* Large card: left column, spans both rows */
+        #dest-featured .feat-large {
+            grid-column: 1;
+            grid-row: 1 / 3;
+            min-height: 520px;
+        }
+
+        /* Large card name is bigger */
+        #dest-featured .feat-large .card-name {
+            font-size: 2rem;
+        }
+
+        /* Small cards: right column, one row each */
+        #dest-featured .feat-small {
+            grid-column: 2;
+            /* grid-row is set inline: 1 or 2 */
+            min-height: 0; /* let grid rows decide */
+        }
+
+        /* ═══════════════════════════════════════
+           STANDARD GRID  (rest of destinations)
+        ═══════════════════════════════════════ */
+        #dest-rest {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+        }
+
+        /* Every regular card has a fixed aspect ratio so rows are consistent */
+        #dest-rest .dest-card {
+            aspect-ratio: 4 / 3;
+        }
+
+        /* ═══════════════════════════════════════
+           FALLBACK GRID  (shown when filter/search
+           leaves < 3 results so featured block hides)
+        ═══════════════════════════════════════ */
+        #dest-fallback {
+            display: none; /* shown by JS when needed */
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+        }
+
+        #dest-fallback .dest-card {
+            aspect-ratio: 4 / 3;
+        }
+
+        /* Empty state */
+        #dest-empty {
+            display: none;
+            text-align: center;
+            padding: 4rem 1rem;
+            color: #9ca3af;
+            font-size: 1.1rem;
+        }
+
+        /* ═══════════════════════════════════════
+           RESPONSIVE
+        ═══════════════════════════════════════ */
+
+        /* Tablet: large card full-width on top, 2 small cards side-by-side below */
         @@media (max-width: 1024px) {
-            .dest-grid {
+            #dest-featured {
+                grid-template-columns: 1fr 1fr;
+                grid-template-rows: auto auto;
+            }
+
+            #dest-featured .feat-large {
+                grid-column: 1 / 3;
+                grid-row: 1;
+                min-height: 420px;
+            }
+
+            #dest-featured .feat-small {
+                grid-column: auto;
+                grid-row: 2;
+                min-height: 260px;
+            }
+
+            #dest-rest {
                 grid-template-columns: repeat(2, 1fr);
             }
 
-            .dest-card.featured {
-                grid-column: 1 / 3;
-                min-height: 450px;
+            #dest-fallback {
+                grid-template-columns: repeat(2, 1fr);
             }
         }
 
-        @@media (max-width: 768px) {
-            .dest-grid {
+        /* Mobile: everything 1 column */
+        @@media (max-width: 700px) {
+            #dest-featured {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto;
+            }
+
+            #dest-featured .feat-large {
+                grid-column: 1;
+                grid-row: auto;
+                min-height: 280px;
+                max-height: 90vw;
+            }
+
+            #dest-featured .feat-large .card-name {
+                font-size: 1.4rem;
+            }
+
+            #dest-featured .feat-small {
+                grid-column: 1;
+                grid-row: auto;
+                min-height: 260px;
+            }
+
+            #dest-rest {
                 grid-template-columns: 1fr;
             }
 
-            .dest-card.featured {
-                grid-column: auto;
-                min-height: 320px;
+            #dest-fallback {
+                grid-template-columns: 1fr;
+            }
+
+            #dest-rest .dest-card,
+            #dest-fallback .dest-card {
+                aspect-ratio: unset;
+                min-height: 260px;
+                max-height: 320px;
             }
         }
     </style>
@@ -230,7 +363,13 @@
 <!-- HERO -->
 <section id="dest-hero" class="hero-wrapper hero-inner">
     <div class="hero-content">
-        <div class="hero-eyebrow"><i class="fas fa-globe-americas"></i> Destinations</div>
+        @{
+            ViewBag.HeroCrumbs = new object[] {
+                new { Name = "Home", Url = "/" },
+                new { Name = "Destinations", Url = (string)null }
+            };
+        }
+        @Html.Partial("~/Views/Shared/_HeroBreadcrumb.cshtml")
         <h1>Explore Our Destinations</h1>
         <p>Discover breathtaking landscapes and unforgettable experiences.</p>
     </div>
@@ -252,7 +391,9 @@
                 }
             </div>
             <div class="dest-search-wrap">
-                <input type="text" placeholder="Search destinations" oninput="searchDests(this.value)" />
+                <input type="text" id="destSearchInput" name="destSearch"
+                       placeholder="Search destinations" aria-label="Search destinations"
+                       autocomplete="off" oninput="searchDests(this.value)" />
             </div>
         </div>
     </div>
@@ -264,23 +405,33 @@
         <h2 class="dest-section-title">Featured Destinations</h2>
     </div>
 
-    <div class="dest-grid" id="destGrid">
-        @{
-            var destList = Model.ToList();
-            int count = 0;
-        }
-
-        @foreach (var dest in destList)
+    <!--
+        FEATURED BLOCK — first 3 destinations.
+        Large card (index 0) on the left, 2 small cards on the right.
+        Each card carries data-filter / data-name for JS filtering.
+        JS hides this block and shows #dest-fallback when visible < 3.
+    -->
+    <div id="dest-featured">
+        @for (int fi = 0; fi < featuredDests.Count; fi++)
         {
-            var isFeatured = count == 0;
-            var imageUrl = ResolveImg(dest.Image);
+            var dest     = featuredDests[fi];
+            var imgUrl   = ResolveImg(dest.Image);
+            var isLarge  = (fi == 0);
+            var cardCls  = isLarge ? "dest-card feat-large" : "dest-card feat-small";
+            var rowStyle = !isLarge ? $"grid-row:{fi};" : "";
 
             <a href="@Url.Action("Details", "Destination", new { id = dest.DestinationId })"
-               class="dest-card @(isFeatured ? "featured" : "")"
+               class="@cardCls"
+               style="@rowStyle"
                data-filter="@(dest.Location?.ToLower() ?? "")"
                data-name="@(dest.Name?.ToLower() ?? "")">
                 <div class="card-img">
-                    <img src="@imageUrl" alt="@dest.Name" loading="lazy" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1501854140801-50d01698950b?w=900&q=85&fit=crop';" />
+                    <img src="@imgUrl"
+                         alt="@dest.Name"
+                         class="nexvoy-image-loading"
+                         @(isLarge ? Html.Raw("fetchpriority=\"high\" loading=\"eager\"") : Html.Raw("loading=\"lazy\" decoding=\"async\""))
+                         width="800" height="600"
+                         onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1501854140801-50d01698950b?w=600&q=75&auto=format&fit=crop';this.classList.remove('nexvoy-image-loading');" />
                 </div>
                 <div class="card-overlay">
                     <div class="card-region">@(dest.Location ?? "Worldwide")</div>
@@ -293,36 +444,177 @@
                     </div>
                 </div>
             </a>
-            count++;
         }
+    </div>
+
+    <!--
+        FALLBACK GRID — shown by JS when filter/search leaves < 3 results.
+        Contains copies of the first 3 cards at normal size.
+        JS moves visibility between #dest-featured and #dest-fallback.
+    -->
+    <div id="dest-fallback">
+        @for (int fi = 0; fi < featuredDests.Count; fi++)
+        {
+            var dest   = featuredDests[fi];
+            var imgUrl = ResolveImg(dest.Image);
+
+            <a href="@Url.Action("Details", "Destination", new { id = dest.DestinationId })"
+               class="dest-card"
+               data-filter="@(dest.Location?.ToLower() ?? "")"
+               data-name="@(dest.Name?.ToLower() ?? "")"
+               data-fallback="true">
+                <div class="card-img">
+                    <img src="@imgUrl"
+                         alt="@dest.Name"
+                         class="nexvoy-image-loading"
+                         loading="lazy" decoding="async"
+                         width="600" height="450"
+                         onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1501854140801-50d01698950b?w=600&q=75&auto=format&fit=crop';this.classList.remove('nexvoy-image-loading');" />
+                </div>
+                <div class="card-overlay">
+                    <div class="card-region">@(dest.Location ?? "Worldwide")</div>
+                    <h3 class="card-name">@dest.Name</h3>
+                    <div class="card-meta">
+                        <span><i class="fas fa-map-marker-alt"></i> @(dest.Location ?? "Global")</span>
+                    </div>
+                    <div class="card-cta">
+                        <span class="explore-btn">Explore <i class="fas fa-arrow-right"></i></span>
+                    </div>
+                </div>
+            </a>
+        }
+    </div>
+
+    <!--
+        REST GRID — destinations 4+ (index ≥ 3).
+        Always a standard 3-column grid.
+    -->
+    @if (restDests.Count > 0)
+    {
+        <div id="dest-rest">
+            @foreach (var dest in restDests)
+            {
+                var imgUrl = ResolveImg(dest.Image);
+
+                <a href="@Url.Action("Details", "Destination", new { id = dest.DestinationId })"
+                   class="dest-card"
+                   data-filter="@(dest.Location?.ToLower() ?? "")"
+                   data-name="@(dest.Name?.ToLower() ?? "")">
+                    <div class="card-img">
+                        <img src="@imgUrl"
+                             alt="@dest.Name"
+                             class="nexvoy-image-loading"
+                             loading="lazy" decoding="async"
+                             width="600" height="450"
+                             onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1501854140801-50d01698950b?w=600&q=75&auto=format&fit=crop';this.classList.remove('nexvoy-image-loading');" />
+                    </div>
+                    <div class="card-overlay">
+                        <div class="card-region">@(dest.Location ?? "Worldwide")</div>
+                        <h3 class="card-name">@dest.Name</h3>
+                        <div class="card-meta">
+                            <span><i class="fas fa-map-marker-alt"></i> @(dest.Location ?? "Global")</span>
+                        </div>
+                        <div class="card-cta">
+                            <span class="explore-btn">Explore <i class="fas fa-arrow-right"></i></span>
+                        </div>
+                    </div>
+                </a>
+            }
+        </div>
+    }
+
+    <!-- Empty state -->
+    <div id="dest-empty">
+        <i class="fas fa-search" style="font-size:2rem;margin-bottom:0.75rem;display:block;"></i>
+        No destinations match your search. Try a different filter or keyword.
     </div>
 </div>
 
 @section Scripts {
     <script>
-        function filterDests(btn, filter) {
-            document.querySelectorAll('.dest-chip').forEach(c => c.classList.remove('active'));
-            btn.classList.add('active');
+        (function () {
+            'use strict';
 
-            document.querySelectorAll('.dest-card').forEach(card => {
-                if (filter === 'all' || card.dataset.filter === filter) {
-                    card.style.display = 'block';
-                } else {
-                    card.style.display = 'none';
-                }
-            });
-        }
+            var featured = document.getElementById('dest-featured');
+            var fallback = document.getElementById('dest-fallback');
+            var rest     = document.getElementById('dest-rest');
+            var empty    = document.getElementById('dest-empty');
 
-        function searchDests(query) {
-            query = query.toLowerCase();
-            document.querySelectorAll('.dest-card').forEach(card => {
-                const name = card.dataset.name;
-                if (name.includes(query)) {
-                    card.style.display = 'block';
-                } else {
-                    card.style.display = 'none';
+            // All filterable cards across every container
+            // featured-block cards (the actual layout cards, not the fallback copies)
+            var featCards     = featured  ? Array.from(featured.querySelectorAll('.dest-card'))  : [];
+            var fallbackCards = fallback  ? Array.from(fallback.querySelectorAll('.dest-card'))  : [];
+            var restCards     = rest      ? Array.from(rest.querySelectorAll('.dest-card'))      : [];
+
+            // Current filter state
+            var activeFilter = 'all';
+            var activeSearch = '';
+
+            function cardVisible(card) {
+                var filterOk = activeFilter === 'all' || card.dataset.filter === activeFilter;
+                var searchOk = !activeSearch || card.dataset.name.includes(activeSearch);
+                return filterOk && searchOk;
+            }
+
+            function applyLayout() {
+                // 1. Determine which featured-slot cards are visible
+                var visibleFeat = featCards.filter(cardVisible);
+                var showFeatured = visibleFeat.length >= 3;
+
+                // 2. Show/hide featured block
+                if (featured) featured.style.display = showFeatured ? '' : 'none';
+
+                // 3. Show/hide individual cards inside featured block
+                featCards.forEach(function (card) {
+                    card.style.display = cardVisible(card) ? '' : 'none';
+                });
+
+                // 4. Fallback: show when < 3 featured cards visible
+                if (fallback) {
+                    if (!showFeatured) {
+                        fallback.style.display = 'grid';
+                        // Show only matching fallback cards
+                        fallbackCards.forEach(function (fc, idx) {
+                            // Mirror visibility of the corresponding featured card
+                            fc.style.display = (idx < featCards.length && cardVisible(featCards[idx])) ? '' : 'none';
+                        });
+                    } else {
+                        fallback.style.display = 'none';
+                    }
                 }
-            });
-        }
+
+                // 5. Rest grid cards
+                restCards.forEach(function (card) {
+                    card.style.display = cardVisible(card) ? '' : 'none';
+                });
+
+                // 6. Rest grid container: hide if all hidden
+                if (rest) {
+                    var anyRest = restCards.some(cardVisible);
+                    rest.style.display = anyRest ? '' : 'none';
+                }
+
+                // 7. Empty state
+                var anyVisible = visibleFeat.length > 0 || restCards.some(cardVisible);
+                if (empty) empty.style.display = anyVisible ? 'none' : 'block';
+            }
+
+            window.filterDests = function (btn, filter) {
+                document.querySelectorAll('.dest-chip').forEach(function (c) {
+                    c.classList.remove('active');
+                });
+                btn.classList.add('active');
+                activeFilter = filter;
+                applyLayout();
+            };
+
+            window.searchDests = function (query) {
+                activeSearch = query.toLowerCase().trim();
+                applyLayout();
+            };
+
+            // Initial state is "All" — everything shown, featured block visible
+            applyLayout();
+        })();
     </script>
 }

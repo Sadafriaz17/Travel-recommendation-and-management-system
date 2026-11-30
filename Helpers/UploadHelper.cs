@@ -32,7 +32,8 @@ namespace TourwebsiteFYP.Helpers
             Directory.CreateDirectory(physicalFolder);   // does nothing when it already exists
 
             string fileName = Path.GetFileName(file.FileName);
-            file.SaveAs(Path.Combine(physicalFolder, fileName));
+            string fullPath = Path.Combine(physicalFolder, fileName);
+            ImageOptimizationHelper.SaveOptimizedImage(file, fullPath, 1200, 78L, true);
 
             return urlFolder + fileName;
         }

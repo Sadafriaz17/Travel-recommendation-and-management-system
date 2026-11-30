@@ -231,8 +231,17 @@
 
             <a href="@Url.Action("Details", "Product", new { id = item.ProductId })" class="hpr-card">
                 <div class="hpr-media">
-                    <img src="@img" alt="@item.ProductName" loading="lazy"
-                         onerror="this.src='/images/background.jpg'" />
+                    @*
+                      Products section is well below the fold — lazy loading
+                      + explicit dimensions prevent layout shift.
+                    *@
+                    <img src="@img"
+                         alt="@item.ProductName"
+                         class="nexvoy-image-loading"
+                         loading="lazy"
+                         decoding="async"
+                         width="400" height="190"
+                         onerror="this.onerror=null;this.src='/images/background.jpg';this.classList.remove('nexvoy-image-loading');" />
                     @if (!string.IsNullOrEmpty(item.StockStatus))
                     {
                         <span class="hpr-stock @stockClass">@item.StockStatus</span>

@@ -1,13 +1,288 @@
-﻿<!DOCTYPE html>
-<html>
-<head>
-    <meta name="viewport" content="width=device-width" />
-    <title>Error</title>
-</head>
-<body>
-    <hgroup>
-        <h1>Error.</h1>
-        <h2>An error occurred while processing your request.</h2>
-    </hgroup>
-</body>
-</html>
+@model System.Web.Mvc.HandleErrorInfo
+@{
+    ViewBag.Title = "Something went wrong";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    string reqPath = Request?.RawUrl ?? string.Empty;
+    string refPath = Request?.UrlReferrer?.AbsolutePath ?? string.Empty;
+    bool isCheckoutContext =
+        reqPath.IndexOf("/Cart", StringComparison.OrdinalIgnoreCase) >= 0 ||
+        reqPath.IndexOf("/Safepay", StringComparison.OrdinalIgnoreCase) >= 0 ||
+        reqPath.IndexOf("/Booking", StringComparison.OrdinalIgnoreCase) >= 0 ||
+        refPath.IndexOf("/Cart", StringComparison.OrdinalIgnoreCase) >= 0 ||
+        refPath.IndexOf("/Safepay", StringComparison.OrdinalIgnoreCase) >= 0;
+}
+
+@section HeadStyles {
+    <style>
+        :root {
+            --nv-cyan: #00e5ff;
+            --nv-purple: #8b5cf6;
+            --nv-violet: #6d28d9;
+            --nv-dark: #07070c;
+            --nv-surface: rgba(13, 13, 24, 0.78);
+            --nv-border: rgba(255, 255, 255, 0.12);
+        }
+
+        body:has(.nv-error-page) #site-header {
+            position: static;
+            max-width: 100%;
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 1.1rem 2rem;
+        }
+
+            body:has(.nv-error-page) #site-header .logo,
+            body:has(.nv-error-page) #site-header .nav-links a {
+                color: var(--text-dark);
+            }
+
+                body:has(.nv-error-page) #site-header .nav-links a:hover {
+                    color: #000000;
+                }
+
+            body:has(.nv-error-page) #site-header .nav-actions .btn-outline-light {
+                background: var(--text-dark);
+                color: #ffffff;
+                border: 1px solid var(--text-dark);
+            }
+
+        .nv-error-page {
+            position: relative;
+            min-height: calc(100vh - 180px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 3.5rem 1.5rem;
+            background: radial-gradient(circle at 18% 20%, rgba(0, 229, 255, 0.14), transparent 42%),
+                        radial-gradient(circle at 82% 80%, rgba(139, 92, 246, 0.18), transparent 45%),
+                        linear-gradient(160deg, #07070c 0%, #0d0d18 55%, #110d1f 100%);
+            overflow: hidden;
+            color: #f8fafc;
+        }
+
+        .nv-error-grid {
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+            background-size: 40px 40px;
+            mask-image: radial-gradient(ellipse at center, #000 25%, transparent 78%);
+            pointer-events: none;
+        }
+
+        .nv-error-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(70px);
+            opacity: 0.3;
+            pointer-events: none;
+        }
+
+        .nv-error-orb-1 {
+            width: 300px;
+            height: 300px;
+            background: var(--nv-cyan);
+            top: -90px;
+            left: -70px;
+        }
+
+        .nv-error-orb-2 {
+            width: 320px;
+            height: 320px;
+            background: var(--nv-purple);
+            bottom: -100px;
+            right: -70px;
+        }
+
+        .nv-error-card {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 560px;
+            padding: 2.75rem 2.25rem;
+            border-radius: 22px;
+            background: var(--nv-surface);
+            border: 1px solid var(--nv-border);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0, 229, 255, 0.08);
+            text-align: center;
+        }
+
+        .nv-error-icon {
+            width: 68px;
+            height: 68px;
+            margin: 0 auto 1.35rem;
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.75rem;
+            color: #ffffff;
+            background: linear-gradient(135deg, var(--nv-cyan), var(--nv-purple), var(--nv-violet));
+            box-shadow: 0 10px 30px rgba(139, 92, 246, 0.35);
+        }
+
+        .nv-error-badge {
+            display: inline-block;
+            padding: 0.3rem 0.85rem;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--nv-cyan);
+            background: rgba(0, 229, 255, 0.1);
+            border: 1px solid rgba(0, 229, 255, 0.25);
+            margin-bottom: 1rem;
+        }
+
+        .nv-error-card h1 {
+            font-size: 1.9rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.75rem;
+            color: #ffffff;
+        }
+
+        .nv-error-card p {
+            font-size: 0.98rem;
+            color: #cbd5e1;
+            line-height: 1.65;
+            margin-bottom: 1.85rem;
+        }
+
+        .nv-error-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.85rem;
+            justify-content: center;
+        }
+
+        .nv-btn-neon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.85rem 1.55rem;
+            border-radius: 999px;
+            font-weight: 600;
+            font-size: 0.92rem;
+            border: none;
+            cursor: pointer;
+            color: #07070c;
+            background: linear-gradient(135deg, var(--nv-cyan), #7c3aed);
+            box-shadow: 0 10px 26px rgba(0, 229, 255, 0.22);
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+
+            .nv-btn-neon:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 14px 32px rgba(139, 92, 246, 0.35);
+                color: #07070c;
+            }
+
+        .nv-btn-glass {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.85rem 1.5rem;
+            border-radius: 999px;
+            font-weight: 600;
+            font-size: 0.92rem;
+            color: #f8fafc;
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            transition: background 0.18s ease, border-color 0.18s ease;
+        }
+
+            .nv-btn-glass:hover {
+                background: rgba(255, 255, 255, 0.13);
+                border-color: rgba(0, 229, 255, 0.45);
+                color: #ffffff;
+            }
+
+        @@media (max-width: 576px) {
+            .nv-error-card {
+                padding: 2.1rem 1.35rem;
+            }
+
+                .nv-error-card h1 {
+                    font-size: 1.55rem;
+                }
+
+            .nv-error-actions {
+                flex-direction: column;
+            }
+
+            .nv-btn-neon,
+            .nv-btn-glass {
+                width: 100%;
+            }
+        }
+    </style>
+}
+
+<section class="nv-error-page" aria-labelledby="nvErrorHeading">
+    <div class="nv-error-grid"></div>
+    <div class="nv-error-orb nv-error-orb-1"></div>
+    <div class="nv-error-orb nv-error-orb-2"></div>
+
+    <div class="nv-error-card">
+        <div class="nv-error-icon">
+            <i class="fas fa-compass" aria-hidden="true"></i>
+        </div>
+        <span class="nv-error-badge">NEXVOY</span>
+        <h1 id="nvErrorHeading">Something went wrong</h1>
+        @if (isCheckoutContext)
+        {
+            <p>
+                We couldn&rsquo;t complete your request right now. No payment has been confirmed and your cart items remain safe.
+                Please try again or return to checkout.
+            </p>
+        }
+        else
+        {
+            <p>
+                We hit an unexpected bump while loading this page. Please try again in a moment or head back to the home page.
+            </p>
+        }
+
+        <div class="nv-error-actions">
+            <button type="button" class="nv-btn-neon" id="nvTryAgainBtn">
+                <i class="fas fa-rotate-right" aria-hidden="true"></i> Try Again
+            </button>
+            @if (isCheckoutContext)
+            {
+                <a href="@Url.Action("Checkout", "Cart")" class="nv-btn-glass">
+                    <i class="fas fa-arrow-left" aria-hidden="true"></i> Back to Checkout
+                </a>
+            }
+            else
+            {
+                <a href="@Url.Action("Index", "Home")" class="nv-btn-glass">
+                    <i class="fas fa-house" aria-hidden="true"></i> Return Home
+                </a>
+            }
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        (function () {
+            var btn = document.getElementById('nvTryAgainBtn');
+            if (!btn) return;
+            btn.addEventListener('click', function () {
+                if (window.history.length > 1) {
+                    window.history.back();
+                } else {
+                    window.location.href = '@Url.Action("Index", "Home")';
+                }
+            });
+        })();
+    </script>
+}

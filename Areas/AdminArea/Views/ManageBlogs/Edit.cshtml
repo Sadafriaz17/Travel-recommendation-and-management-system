@@ -1,4 +1,4 @@
-﻿@model TourwebsiteFYP.DB_data_models.Blog
+@model TourwebsiteFYP.DB_data_models.Blog
 @{
     ViewBag.Title = "Edit Blog Post";
     ViewBag.ActiveMenu = "Blogs";
@@ -21,6 +21,7 @@
     <div class="admin-card-body">
         @using (Html.BeginForm("Edit", "ManageBlogs", new { area = "AdminArea" }, FormMethod.Post, new { enctype = "multipart/form-data" }))
         {
+            @Html.AntiForgeryToken()
             @Html.ValidationSummary(true, "", new { @class = "validation-summary-errors" })
             <input type="hidden" name="BlogId" value="@Model.BlogId" />
             <div class="form-grid">

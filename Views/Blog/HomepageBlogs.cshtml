@@ -9,14 +9,33 @@
         {
             var img = !string.IsNullOrEmpty(post.FeaturedImage) ? post.FeaturedImage : "/images/default-blog.jpg";
             var date = post.CreatedDate?.ToString("MMM dd, yyyy") ?? "";
-            var author = post.User?.FullName ?? "NEXVOY Editor";
-            var excerpt = !string.IsNullOrEmpty(post.Content) && post.Content.Length > 100
-                            ? post.Content.Substring(0, 100) + "..."
-                            : post.Content;
+            var author = post.User != null ? post.User.FullName : "Admin";
+            var rawContent = post.Content ?? "";
+            var plainText = System.Text.RegularExpressions.Regex.Replace(rawContent, "<.*?>", " ");
+            plainText = System.Net.WebUtility.HtmlDecode(plainText);
+            plainText = System.Text.RegularExpressions.Regex.Replace(plainText, @"\s+", " ").Trim();
+            plainText = System.Text.RegularExpressions.Regex.Replace(plainText, @"^Excerpt:\s*", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Trim();
+            string excerpt;
+            if (plainText.Length > 160)
+            {
+                int cut = plainText.LastIndexOf(' ', 160);
+                excerpt = (cut > 0 ? plainText.Substring(0, cut) : plainText.Substring(0, 160)).TrimEnd('.', ',', ';', ':') + "...";
+            }
+            else
+            {
+                excerpt = plainText;
+            }
 
             <a href="@Url.Action("Details", "Blog", new { id = post.BlogId })" class="blog-row">
                 <div class="blog-img-wrap">
-                    <img src="@img" alt="@post.Title" loading="lazy" onerror="this.src='/images/default-blog.jpg'" />
+                    @* Blog section is at the very bottom of the homepage — always lazy *@
+                    <img src="@img"
+                         alt="@post.Title"
+                         class="nexvoy-image-loading"
+                         loading="lazy"
+                         decoding="async"
+                         width="260" height="170"
+                         onerror="this.onerror=null;this.src='/images/default-blog.jpg';this.classList.remove('nexvoy-image-loading');" />
                 </div>
                 <div class="blog-body">
                     <div class="blog-meta">@author &nbsp;&nbsp;@date</div>

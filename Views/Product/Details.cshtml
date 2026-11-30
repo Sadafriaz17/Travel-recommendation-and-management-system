@@ -6,9 +6,17 @@
     ViewBag.ActivePage = "Products";
     Layout = "~/Views/Shared/_Layout.cshtml";
 
-    var galleryImages = new[] { Model.ImageUrl, Model.ImageUrl2, Model.ImageUrl3, Model.ImageUrl4 }
+    var rawGallery = new[] { Model.ImageUrl, Model.ImageUrl2, Model.ImageUrl3, Model.ImageUrl4 }
         .Where(s => !string.IsNullOrEmpty(s))
-        .Select(s => Url.Content(s))
+        .ToList();
+
+    var galleryImages = rawGallery
+        .Select(s => TourwebsiteFYP.Helpers.ImagePathHelper.EncodeUrlPath(s, Url))
+        .ToList();
+
+    // Cached server-side check: only emit <source type="image/webp"> when the .webp file exists on disk
+    var galleryWebp = rawGallery
+        .Select(s => TourwebsiteFYP.Helpers.ImagePathHelper.GetWebpUrlIfExists(s, Server, Url))
         .ToList();
 
     var stockClass = "";
@@ -277,18 +285,31 @@
         <div class="pd-gallery">
             @if (galleryImages.Any())
             {
-                <img id="pdMainImg" class="pd-main-img" src="@galleryImages[0]" alt="@Model.ProductName" />
+                <picture id="pdMainPicture">
+                    @if (!string.IsNullOrEmpty(galleryWebp[0]))
+                    {
+                        <source id="pdMainWebp" type="image/webp" srcset="@galleryWebp[0]" />
+                    }
+                    <img id="pdMainImg" class="pd-main-img nexvoy-image-loading" src="@galleryImages[0]" alt="@Model.ProductName" fetchpriority="high" />
+                </picture>
 
                 if (galleryImages.Count > 1)
                 {
                     <div class="pd-thumbs">
                         @for (int i = 0; i < galleryImages.Count; i++)
                         {
-                            <img class="pd-thumb @(i == 0 ? "active" : "")"
-                                 src="@galleryImages[i]"
-                                 alt="@Model.ProductName view @(i + 1)"
-                                 loading="lazy"
-                                 onclick="swapImage(this)" />
+                            <picture>
+                                @if (!string.IsNullOrEmpty(galleryWebp[i]))
+                                {
+                                    <source type="image/webp" srcset="@galleryWebp[i]" />
+                                }
+                                <img class="pd-thumb @(i == 0 ? "active" : "")"
+                                     src="@galleryImages[i]"
+                                     data-webp="@galleryWebp[i]"
+                                     alt="@Model.ProductName view @(i + 1)"
+                                     loading="lazy"
+                                     onclick="swapImage(this)" />
+                            </picture>
                         }
                     </div>
                 }
@@ -384,7 +405,24 @@
 @section Scripts {
     <script>
         function swapImage(thumb) {
-            document.getElementById('pdMainImg').src = thumb.src;
+            var mainImg = document.getElementById('pdMainImg');
+            mainImg.src = thumb.src;
+            var pic = document.getElementById('pdMainPicture');
+            if (pic) {
+                var src = document.getElementById('pdMainWebp');
+                var webp = thumb.getAttribute('data-webp') || '';
+                if (webp) {
+                    if (!src) {
+                        src = document.createElement('source');
+                        src.id = 'pdMainWebp';
+                        src.type = 'image/webp';
+                        pic.insertBefore(src, mainImg);
+                    }
+                    src.srcset = webp;
+                } else if (src) {
+                    src.remove();
+                }
+            }
             document.querySelectorAll('.pd-thumb').forEach(t => t.classList.remove('active'));
             thumb.classList.add('active');
         }

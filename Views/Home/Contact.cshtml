@@ -469,7 +469,13 @@
 <!-- HERO -->
 <section class="hero-wrapper hero-inner">
     <div class="hero-content">
-        <div class="hero-eyebrow"><i class="fas fa-headset"></i> Get In Touch</div>
+        @{
+            ViewBag.HeroCrumbs = new object[] {
+                new { Name = "Home", Url = "/" },
+                new { Name = "Contact", Url = (string)null }
+            };
+        }
+        @Html.Partial("~/Views/Shared/_HeroBreadcrumb.cshtml")
         <h1>We'd Love to Hear From You</h1>
         <p>Questions, partnerships, or just curious about intelligent travel planning? Our team is ready to help you plan something extraordinary.</p>
         <div class="hero-actions">
@@ -558,22 +564,22 @@
                 <div class="con-field-row">
                     <div class="con-field">
                         <label class="con-label" for="con-fname">First Name</label>
-                        <input class="con-input" id="con-fname" type="text" placeholder="Sadaf" required />
+                        <input class="con-input" id="con-fname" name="firstName" type="text" placeholder="Sadaf" autocomplete="given-name" required />
                     </div>
                     <div class="con-field">
                         <label class="con-label" for="con-lname">Last Name</label>
-                        <input class="con-input" id="con-lname" type="text" placeholder="Riaz" required />
+                        <input class="con-input" id="con-lname" name="lastName" type="text" placeholder="Riaz" autocomplete="family-name" required />
                     </div>
                 </div>
 
                 <div class="con-field-row">
                     <div class="con-field">
                         <label class="con-label" for="con-email">Email Address</label>
-                        <input class="con-input" id="con-email" type="email" placeholder="you@example.com" required />
+                        <input class="con-input" id="con-email" name="email" type="email" placeholder="you@example.com" autocomplete="email" required />
                     </div>
                     <div class="con-field">
                         <label class="con-label" for="con-phone">Phone (Optional)</label>
-                        <input class="con-input" id="con-phone" type="tel" placeholder="+92 300 000 0000" />
+                        <input class="con-input" id="con-phone" name="phone" type="tel" placeholder="+92 300 000 0000" autocomplete="tel" />
                     </div>
                 </div>
 
@@ -592,12 +598,12 @@
 
                 <div class="con-field">
                     <label class="con-label" for="con-subject">Subject</label>
-                    <input class="con-input" id="con-subject" type="text" placeholder="How can we help you?" required />
+                    <input class="con-input" id="con-subject" name="subject" type="text" placeholder="How can we help you?" autocomplete="off" required />
                 </div>
 
                 <div class="con-field">
                     <label class="con-label" for="con-message">Message</label>
-                    <textarea class="con-textarea" id="con-message" placeholder="Tell us about your travel plans, questions, or anything on your mind..." maxlength="1000" oninput="updateCount(this)" required></textarea>
+                    <textarea class="con-textarea" id="con-message" name="message" placeholder="Tell us about your travel plans, questions, or anything on your mind..." maxlength="1000" autocomplete="off" oninput="updateCount(this)" required></textarea>
                     <div class="con-field-meta">
                         <span class="con-char-count" id="conCharCount">0 / 1000</span>
                     </div>

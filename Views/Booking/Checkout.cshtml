@@ -1,4 +1,4 @@
-@* CHECKOUT (PACKAGE BOOKING) - Views/Booking/Checkout.cshtml *@
+﻿@* CHECKOUT (PACKAGE BOOKING) - Views/Booking/Checkout.cshtml *@
 @model TourwebsiteFYP.DB_data_models.Package
 
 @{
@@ -356,7 +356,14 @@
 
 <section class="hero-wrapper hero-inner">
     <div class="hero-content">
-        <div class="hero-eyebrow"><i class="fas fa-lock"></i> Secure Checkout</div>
+        @{
+            ViewBag.HeroCrumbs = new object[] {
+                new { Name = "Home", Url = "/" },
+                new { Name = "Cart", Url = "/Cart" },
+                new { Name = "Checkout", Url = (string)null }
+            };
+        }
+        @Html.Partial("~/Views/Shared/_HeroBreadcrumb.cshtml")
         <h1>Checkout</h1>
         <p>@packageTypeName trip to @destinationName — confirm your details to book this package.</p>
     </div>
@@ -385,12 +392,12 @@
                         <div class="form-group">
                             <label class="form-label" for="travelDate">Travel Date</label>
                             <input type="date" id="travelDate" name="travelDate" class="form-control"
-                                   value="@defaultDate" min="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                                   value="@defaultDate" min="@DateTime.Today.ToString("yyyy-MM-dd")" autocomplete="off" required />
                         </div>
                         <div class="form-group">
                             <label class="form-label" for="travelers">Number of Travellers</label>
                             <input type="number" id="travelers" name="travelers" class="form-control"
-                                   value="1" min="1" max="@maxTravelers" required />
+                                   value="1" min="1" max="@maxTravelers" autocomplete="off" required />
                             <span class="form-hint">Up to @maxTravelers travellers per booking. Price is per person.</span>
                         </div>
                     </div>
@@ -402,26 +409,26 @@
                                 <label class="form-label" for="fullName">Full Name</label>
                                 <input type="text" id="fullName" name="fullName" class="form-control"
                                        value="@(user != null ? user.FullName : "")"
-                                       placeholder="Your full name" required />
+                                       placeholder="Your full name" autocomplete="name" required />
                             </div>
                             <div class="form-group">
                                 <label class="form-label" for="email">Email Address</label>
                                 <input type="email" id="email" name="email" class="form-control"
                                        value="@(user != null ? user.Email : "")"
-                                       placeholder="you@email.com" required />
+                                       placeholder="you@email.com" autocomplete="email" required />
                             </div>
                             <div class="form-group">
                                 <label class="form-label" for="phone">Phone Number</label>
                                 <input type="tel" id="phone" name="phone" class="form-control"
                                        value="@(user != null ? user.Phone : "")"
-                                       placeholder="+92 300 0000000" />
+                                       placeholder="+92 300 0000000" autocomplete="tel" />
                             </div>
                         </div>
 
                         <div class="form-group">
                             <label class="form-label" for="specialRequest">Special Requests (optional)</label>
                             <textarea id="specialRequest" name="specialRequest" class="form-control"
-                                      placeholder="Dietary needs, room preferences, pickup details..."></textarea>
+                                      placeholder="Dietary needs, room preferences, pickup details..." autocomplete="off"></textarea>
                         </div>
                     </div>
                 </div>

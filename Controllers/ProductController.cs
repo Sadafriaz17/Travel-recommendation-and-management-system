@@ -4,8 +4,10 @@ using System.Data.Entity;
 using System.Linq;
 using System.Web;
 using System.Web.Mvc;
+using System.Web.UI;
 using TourwebsiteFYP.DB_data_models;
 using TourwebsiteFYP.Filter;
+using TourwebsiteFYP.Helpers;
 
 namespace TourwebsiteFYP.Controllers
 {
@@ -16,19 +18,45 @@ namespace TourwebsiteFYP.Controllers
         // All Products Page
         public ActionResult Index()
         {
-            var products = _context.Products
-                .Include("ProductType")
-                .Include("Vendor")
-                .AsNoTracking()
-                .OrderByDescending(p => p.ProductId)
-                .ToList();
+            var products = CacheHelper.GetOrAdd(CacheHelper.KeyProductsList, 10, () =>
+            {
+                _context.Configuration.ProxyCreationEnabled = false;
+                return _context.Products
+                    .Include("ProductType")
+                    .Include("Vendor")
+                    .AsNoTracking()
+                    .OrderByDescending(p => p.ProductId)
+                    .Take(60)
+                    .ToList();
+            });
 
-            ViewBag.ProductTypes = _context.ProductTypes.AsNoTracking().ToList();
+            ViewBag.ProductTypes = CacheHelper.GetOrAdd(CacheHelper.KeyProductTypes, 15, () =>
+            {
+                _context.Configuration.ProxyCreationEnabled = false;
+                return _context.ProductTypes.AsNoTracking().ToList();
+            });
+
+            ViewBag.ProductsJson = Newtonsoft.Json.JsonConvert.SerializeObject(products.Select(p => new
+            {
+                id = p.ProductId,
+                name = p.ProductName,
+                typeId = p.ProductTypeId,
+                typeName = p.ProductType != null ? p.ProductType.TypeName : "Uncategorized",
+                price = p.Price,
+                desc = p.Description ?? "",
+                img = ImagePathHelper.EncodeUrlPath(p.ImageUrl, Url),
+                webpImg = ImagePathHelper.GetWebpUrlIfExists(p.ImageUrl, Server, Url),
+                rating = p.Rating,
+                reviewCount = p.ReviewCount,
+                stockStatus = p.StockStatus ?? "",
+                vendorName = p.Vendor != null ? p.Vendor.VendorName : ""
+            }));
 
             return View(products);
         }
 
         // Homepage Product Widget
+        [OutputCache(Duration = 600, VaryByParam = "none")]
         public ActionResult HomepageProducts()
         {
             var products = _context.Products

@@ -1,0 +1,62 @@
+@*
+    _HeroBreadcrumb.cshtml
+    Usage: set ViewBag.HeroCrumbs before rendering this partial.
+
+    ViewBag.HeroCrumbs = new[] {
+        new { Name = "Home",    Url  = "/" },
+        new { Name = "Blog",    Url  = "/Blog" },
+        new { Name = "My Post", Url  = (string)null }   ← null = current page (no link)
+    };
+    @Html.Partial("~/Views/Shared/_HeroBreadcrumb.cshtml")
+*@
+@{
+    var rawCrumbs = ViewBag.HeroCrumbs as System.Collections.IEnumerable;
+    var list = new System.Collections.Generic.List<object>();
+    if (rawCrumbs != null)
+    {
+        foreach (var item in rawCrumbs)
+        {
+            if (item != null) { list.Add(item); }
+        }
+    }
+}
+@if (list.Count > 0)
+{
+    <nav class="hero-crumb-nav" aria-label="Breadcrumb">
+        <ol class="hero-crumb-list">
+            @{
+                int last = list.Count - 1;
+                for (int ci = 0; ci <= last; ci++)
+                {
+                    object crumb = list[ci];
+                    bool isCurrent = (ci == last);
+                    var t = crumb.GetType();
+                    var nameProp = t.GetProperty("Name") ?? t.GetProperty("Item1");
+                    var urlProp = t.GetProperty("Url") ?? t.GetProperty("Item2");
+                    string name = nameProp != null ? Convert.ToString(nameProp.GetValue(crumb, null)) : string.Empty;
+                    string url = (!isCurrent && urlProp != null) ? Convert.ToString(urlProp.GetValue(crumb, null)) : null;
+                    if (string.IsNullOrEmpty(url)) { url = null; }
+                    <li class="hero-crumb-item">
+                        @if (!isCurrent && url != null)
+                        {
+                            <a href="@url" class="hero-crumb-link">@name</a>
+                        }
+                        else if (isCurrent)
+                        {
+                            <span class="hero-crumb-current" aria-current="page">@name</span>
+                        }
+                        else
+                        {
+                            <span class="hero-crumb-link">@name</span>
+                        }
+                        @if (!isCurrent)
+                        {
+                            <i class="fas fa-chevron-right hero-crumb-sep" aria-hidden="true"></i>
+                        }
+                    </li>
+                }
+            }
+        </ol>
+    </nav>
+}
+

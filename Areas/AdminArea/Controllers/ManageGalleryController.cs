@@ -38,7 +38,7 @@ namespace TourwebsiteFYP.Areas.AdminArea.Controllers
                 string fileName = Path.GetFileName(img.FileName);
                 string filePath = Server.MapPath("~/uploads/gallery/");
                 if (!Directory.Exists(filePath)) Directory.CreateDirectory(filePath);
-                img.SaveAs(System.IO.Path.Combine(filePath, fileName));
+                TourwebsiteFYP.Helpers.ImageOptimizationHelper.SaveOptimizedImage(img, System.IO.Path.Combine(filePath, fileName), 1200, 78L, true);
                 model.ImageUrl = "/uploads/gallery/" + fileName;
             }
             _context.Galleries.Add(model);
@@ -65,7 +65,7 @@ namespace TourwebsiteFYP.Areas.AdminArea.Controllers
                 string fileName = Path.GetFileName(img.FileName);
                 string filePath = Server.MapPath("~/uploads/gallery/");
                 if (!Directory.Exists(filePath)) Directory.CreateDirectory(filePath);
-                img.SaveAs(System.IO.Path.Combine(filePath, fileName));
+                TourwebsiteFYP.Helpers.ImageOptimizationHelper.SaveOptimizedImage(img, System.IO.Path.Combine(filePath, fileName), 1200, 78L, true);
                 model.ImageUrl = "/uploads/gallery/" + fileName;
             }
             else

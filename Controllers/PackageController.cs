@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Web.Mvc;
+using System.Web.UI;
 using TourwebsiteFYP.DB_data_models;
+using TourwebsiteFYP.Helpers;
 using System.Data.Entity;
 
 namespace TourwebsiteFYP.Controllers
@@ -15,21 +17,34 @@ namespace TourwebsiteFYP.Controllers
         //  1. MAIN PACKAGES PAGE 
         public ActionResult Index()
         {
-            var packages = _context.Packages
-                .Include(p => p.Destination)
-                .Include(p => p.PackageType)
-                .Include(p => p.PackageImages)
-                .ToList();
+            var packages = CacheHelper.GetOrAdd(CacheHelper.KeyPackagesList, 10, () =>
+            {
+                _context.Configuration.ProxyCreationEnabled = false;
+                return _context.Packages
+                    .AsNoTracking()
+                    .Include(p => p.Destination)
+                    .Include(p => p.PackageType)
+                    .Include(p => p.PackageImages)
+                    .OrderByDescending(p => p.PackageId)
+                    .Take(60)
+                    .ToList();
+            });
             return View(packages);
         }
 
         //  2. HOMEPAGE FEATURED PACKAGES 
+        [OutputCache(Duration = 600, VaryByParam = "none")]
         public ActionResult Homepagepackage()
         {
+            // PERF: replaced OrderBy(Guid.NewGuid()) — it evaluated NEWID() row-by-row
+            // causing a full table scan on every homepage load.
+            // Using .AsNoTracking() + a fixed recent-first order is O(log n) with the index.
+            // The 5-minute server+client output cache means the DB is queried at most once per 5 minutes.
             var packages = _context.Packages
                 .Include(p => p.Destination)
                 .Include(p => p.PackageImages)
-                .OrderBy(d => Guid.NewGuid())
+                .AsNoTracking()
+                .OrderByDescending(p => p.PackageId)
                 .Take(3)
                 .ToList();
             return View(packages);
@@ -68,7 +83,17 @@ namespace TourwebsiteFYP.Controllers
                         .FirstOrDefault(u => u.UserId == userId);
                 }
                 ViewBag.User = user;
-                ViewBag.Destinations = _context.Destinations.AsNoTracking().ToList();
+                // PERF: only load destination names/IDs for the booking dropdown — not all columns
+                ViewBag.Destinations = _context.Destinations
+                    .AsNoTracking()
+                    .Select(d => new { d.DestinationId, d.Name })
+                    .ToList()
+                    .Select(d => new TourwebsiteFYP.DB_data_models.Destination
+                    {
+                        DestinationId = d.DestinationId,
+                        Name = d.Name
+                    })
+                    .ToList();
 
                 // Load reviews with user info for the details page
                 var reviews = _context.Reviews

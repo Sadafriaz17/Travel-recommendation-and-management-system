@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Data.Entity.Migrations;
 using System.IO;
 using System.Linq;
@@ -7,6 +7,7 @@ using System.Web;
 using System.Web.Mvc;
 using TourwebsiteFYP.DB_data_models;
 using TourwebsiteFYP.Filter;
+using TourwebsiteFYP.Helpers;
 
 namespace TourwebsiteFYP.Areas.AdminArea.Controllers
 {
@@ -45,19 +46,22 @@ namespace TourwebsiteFYP.Areas.AdminArea.Controllers
                 //filepath exists
                 if (!Directory.Exists(filePath))
                 {
-
                     Directory.CreateDirectory(filePath);
                 }
                 //create full path
                 string fullPath = Path.Combine(filePath, fileName);
-                //image save 
-                img.SaveAs(fullPath);
+                //image save (resized & compressed)
+                TourwebsiteFYP.Helpers.ImageOptimizationHelper.SaveOptimizedImage(img, fullPath, 1200, 78L, true);
                 //image save in db
                 Model.Image = "/uploads/destinations/" + fileName;
             }
             _context.Destinations.Add(Model);
-                _context.SaveChanges();
-                return RedirectToAction("Index");
+            _context.SaveChanges();
+
+            // Invalidate public catalog cache so the new destination appears immediately
+            CacheHelper.InvalidatePublicCatalog();
+
+            return RedirectToAction("Index");
            
         }
 
@@ -94,19 +98,22 @@ namespace TourwebsiteFYP.Areas.AdminArea.Controllers
                 //filepath exists
                 if (!Directory.Exists(filePath))
                 {
-
                     Directory.CreateDirectory(filePath);
                 }
                 //create full path
                 string fullPath = Path.Combine(filePath, fileName);
-                //image save 
-                img.SaveAs(fullPath);
+                //image save (resized & compressed)
+                TourwebsiteFYP.Helpers.ImageOptimizationHelper.SaveOptimizedImage(img, fullPath, 1200, 78L, true);
                 //image save in db
                 Model.Image = "/uploads/destinations/" + fileName;
             }
             _context.Destinations.AddOrUpdate(Model);
-                _context.SaveChanges();
-                return RedirectToAction("Index");
+            _context.SaveChanges();
+
+            // Invalidate public catalog cache so the update appears immediately
+            CacheHelper.InvalidatePublicCatalog();
+
+            return RedirectToAction("Index");
             
         }
 
@@ -116,6 +123,10 @@ namespace TourwebsiteFYP.Areas.AdminArea.Controllers
             var destination = _context.Destinations.Find(id);
             _context.Destinations.Remove(destination);
             _context.SaveChanges();
+
+            // Invalidate public catalog cache so the deletion appears immediately
+            CacheHelper.InvalidatePublicCatalog();
+
             return RedirectToAction("Index");
         }
 

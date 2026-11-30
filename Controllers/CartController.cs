@@ -437,69 +437,82 @@ namespace TourwebsiteFYP.Controllers
                 bookingDate = parsedDate;
             }
 
-            // Create booking record (one per checkout, regardless of item types)
-            var booking = new Booking
+            // Create booking, details, and payment inside one DB transaction
+            Booking booking = null;
+            Payment payment = null;
+            bool isCardPayment = IsCardPaymentType(paymentType.PaymentTypeName);
+
+            using (var tx = _db.Database.BeginTransaction())
             {
-                UserId = userId,
-                BookingDate = bookingDate,
-                Status = "Pending",
-                TotalAmount = total,
-                Email = email,
-                SpecialRequest = requestParts.Any()
-                    ? string.Join(" | ", requestParts)
-                    : null,
-                CreatedDate = DateTime.Now
-            };
-
-            _db.Bookings.Add(booking);
-            _db.SaveChanges();
-
-
-            // Create booking details — one row per cart item.
-            // BookingDetail already has nullable ProductId and PackageId columns,
-            // so no schema change is required.
-            foreach (var item in cartItems)
-            {
-                var bookingDetail = new BookingDetail
+                try
                 {
-                    BookingId = booking.BookingId,
-                    PackageId = item.PackageId,
-                    ProductId = item.ProductId,
-                    Quantity = item.Quantity,
-                    Price = item.Price
-                };
+                    booking = new Booking
+                    {
+                        UserId = userId,
+                        BookingDate = bookingDate,
+                        Status = "Pending",
+                        TotalAmount = total,
+                        Email = string.IsNullOrWhiteSpace(email) ? null : email.Trim(),
+                        SpecialRequest = requestParts.Any()
+                            ? string.Join(" | ", requestParts)
+                            : null,
+                        CreatedDate = DateTime.Now
+                    };
 
-                _db.BookingDetails.Add(bookingDetail);
+                    _db.Bookings.Add(booking);
+                    _db.SaveChanges();
+
+                    foreach (var item in cartItems)
+                    {
+                        var bookingDetail = new BookingDetail
+                        {
+                            BookingId = booking.BookingId,
+                            PackageId = item.PackageId,
+                            ProductId = item.ProductId,
+                            Quantity = item.Quantity,
+                            Price = item.Price
+                        };
+
+                        _db.BookingDetails.Add(bookingDetail);
+                    }
+
+                    payment = new Payment
+                    {
+                        BookingId = booking.BookingId,
+                        PaymentDate = DateTime.Now,
+                        Amount = total,
+                        PaymentTypeId = paymentType.PaymentTypeId,
+                        PaymentMethod = paymentType.PaymentTypeName,
+                        Status = "Pending"
+                    };
+
+                    _db.Payments.Add(payment);
+
+                    if (!isCardPayment)
+                    {
+                        _db.Carts.RemoveRange(cartItems);
+                    }
+
+                    _db.SaveChanges();
+                    tx.Commit();
+                }
+                catch (Exception ex)
+                {
+                    tx.Rollback();
+                    System.Diagnostics.Trace.TraceError(
+                        "[CartController] PlaceOrder DB error: " + ex.GetType().Name);
+                    TempData["CheckoutError"] =
+                        "We could not process your checkout right now. Please try again.";
+                    return RedirectToAction("Checkout");
+                }
             }
 
-            _db.SaveChanges();
-
-
-            // Create payment record
-            var payment = new Payment
-            {
-                BookingId = booking.BookingId,
-                PaymentDate = DateTime.Now,
-                Amount = total,
-                PaymentTypeId = paymentType.PaymentTypeId,
-                PaymentMethod = paymentType.PaymentTypeName,
-                Status = "Pending"
-            };
-
-            _db.Payments.Add(payment);
-            _db.SaveChanges();
-
             // For card payments: redirect to Safepay without clearing cart
-            bool isCardPayment = IsCardPaymentType(paymentType.PaymentTypeName);
             if (isCardPayment)
             {
                 return RedirectToAction("InitiatePayment", "Safepay",
                     new { paymentId = payment.PaymentId });
             }
-
-            // Clear the cart (non-card payments only)
-            _db.Carts.RemoveRange(cartItems);
-            _db.SaveChanges();
 
 
             // Pass data to the shared Thank You page
@@ -607,6 +620,21 @@ namespace TourwebsiteFYP.Controllers
                    lower.Contains("mastercard") || lower.Contains("safepay");
         }
 
+
+        protected override void OnException(ExceptionContext filterContext)
+        {
+            if (filterContext != null &&
+                !filterContext.ExceptionHandled &&
+                filterContext.Exception is HttpAntiForgeryException)
+            {
+                filterContext.ExceptionHandled = true;
+                TempData["CheckoutError"] = "Your session has expired. Please refresh the page and try again.";
+                filterContext.Result = RedirectToAction("Checkout");
+                return;
+            }
+
+            base.OnException(filterContext);
+        }
 
         // ─── DISPOSE ────────────────────────────────────────────────────────────
         protected override void Dispose(bool disposing)

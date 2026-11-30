@@ -1,4 +1,4 @@
-@model IEnumerable<TourwebsiteFYP.DB_data_models.Blog>
+﻿@model IEnumerable<TourwebsiteFYP.DB_data_models.Blog>
 @{
     ViewBag.Title = "Travel Blog";
     ViewBag.ActivePage = "Blog";
@@ -91,7 +91,13 @@
 
 <section class="hero-wrapper hero-inner">
     <div class="hero-content">
-        <div class="hero-eyebrow"><i class="fas fa-feather-alt"></i> Travel Journal</div>
+        @{
+            ViewBag.HeroCrumbs = new object[] {
+                new { Name = "Home", Url = "/" },
+                new { Name = "Blog", Url = (string)null }
+            };
+        }
+        @Html.Partial("~/Views/Shared/_HeroBreadcrumb.cshtml")
         <h1>Travel Stories &amp; Tips</h1>
         <p>Expert guides, destination inspiration, and stories from the road.</p>
     </div>
@@ -105,7 +111,7 @@
             {
                 var img = !string.IsNullOrEmpty(post.FeaturedImage) ? post.FeaturedImage : "/images/default-blog.jpg";
                 var date = post.CreatedDate?.ToString("MMM dd, yyyy") ?? "";
-                var author = post.User?.FullName ?? "NEXVOY Editor";
+                var author = post.User != null ? post.User.FullName : "Admin";
                 var initial = author.Substring(0, 1).ToUpper();
                 var excerpt = !string.IsNullOrEmpty(post.Content) && post.Content.Length > 120
                                 ? post.Content.Substring(0, 120) + "..."
@@ -113,7 +119,7 @@
 
                 <div class="blog-card">
                     <a href="@Url.Action("Details", "Blog", new { id = post.BlogId })" class="blog-card-img">
-                        <img src="@img" alt="@post.Title" onerror="this.src='/images/default-blog.jpg'" loading="lazy" />
+                        <img src="@img" alt="@post.Title" class="nexvoy-image-loading" loading="lazy" decoding="async" width="400" height="220" onerror="this.onerror=null;this.src='/images/default-blog.jpg';this.classList.remove('nexvoy-image-loading');" />
                     </a>
                     <div class="blog-card-body">
                         <div class="blog-card-meta">@date</div>

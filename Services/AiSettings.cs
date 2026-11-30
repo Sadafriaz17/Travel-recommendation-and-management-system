@@ -166,6 +166,15 @@ namespace TourwebsiteFYP.Services
         [JsonProperty("forecast_candidates_evaluated")]
         public int? ForecastCandidatesEvaluated { get; set; }
 
+        [JsonProperty("travel_month", NullValueHandling = NullValueHandling.Ignore)]
+        public int? TravelMonth { get; set; }
+
+        [JsonProperty("travel_month_name", NullValueHandling = NullValueHandling.Ignore)]
+        public string TravelMonthName { get; set; }
+
+        [JsonProperty("climate_source", NullValueHandling = NullValueHandling.Ignore)]
+        public string ClimateSource { get; set; }
+
         [JsonExtensionData]
         public IDictionary<string, JToken> Extra { get; set; }
     }
@@ -191,7 +200,13 @@ namespace TourwebsiteFYP.Services
         public int? AvgHotelUsd { get; set; }
 
         [JsonProperty("avg_temp")]
-        public double AvgTemp { get; set; }
+        public double? AvgTemp { get; set; }
+
+        [JsonProperty("month_temp", NullValueHandling = NullValueHandling.Ignore)]
+        public double? MonthTemp { get; set; }
+
+        [JsonProperty("temperature_source", NullValueHandling = NullValueHandling.Ignore)]
+        public string TemperatureSource { get; set; }
 
         [JsonProperty("ideal_trip_days")]
         public string IdealTripDays { get; set; }
@@ -225,6 +240,8 @@ namespace TourwebsiteFYP.Services
     {
         public bool Success { get; set; }
 
+        public bool IsTransient { get; set; }
+
         public string Error { get; set; }
 
         public NexVoyResponse Data { get; set; }
@@ -250,7 +267,8 @@ namespace TourwebsiteFYP.Services
         }
 
         public async Task<NexVoyServiceResult> RecommendAsync(
-            NexVoyRequest request)
+            NexVoyRequest request,
+            CancellationToken cancellationToken = default(CancellationToken))
         {
             if (!AiSettings.IsNexVoyReady)
             {
@@ -275,15 +293,23 @@ namespace TourwebsiteFYP.Services
                 return Fail("Please provide both travel dates, or leave both empty.");
             }
 
-            int seconds = Math.Max(AiSettings.TimeoutSeconds, 90);
+            // Align server upstream timeout (50s) well below IIS executionTimeout (110s)
+            // and browser AbortController timeout (65s) so the server finishes before any retry.
+            int seconds = Math.Min(Math.Max(AiSettings.TimeoutSeconds, 30), 50);
+            string endpoint = AiSettings.NexVoyApiUrl.TrimEnd('/') + "/recommend";
+            bool hasApiKey = !string.IsNullOrWhiteSpace(AiSettings.NexVoyApiKey);
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            string startedAt = DateTime.UtcNow.ToString("o");
 
             try
             {
-                using (var cts = new CancellationTokenSource(
+                using (var timeoutCts = new CancellationTokenSource(
                     TimeSpan.FromSeconds(seconds)))
+                using (var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(
+                    timeoutCts.Token, cancellationToken))
                 using (var msg = new HttpRequestMessage(
                     HttpMethod.Post,
-                    AiSettings.NexVoyApiUrl.TrimEnd('/') + "/recommend"))
+                    endpoint))
                 {
                     msg.Headers.Add("X-API-Key", AiSettings.NexVoyApiKey);
 
@@ -293,33 +319,57 @@ namespace TourwebsiteFYP.Services
                         "application/json"
                     );
 
-                    using (var resp = await Http.SendAsync(msg, cts.Token)
+                    using (var resp = await Http.SendAsync(msg, linkedCts.Token)
                         .ConfigureAwait(false))
                     {
                         string body = await resp.Content.ReadAsStringAsync()
                             .ConfigureAwait(false);
+                        sw.Stop();
 
                         int code = (int)resp.StatusCode;
+                        string ctype = resp.Content.Headers.ContentType != null
+                            ? resp.Content.Headers.ContentType.ToString()
+                            : "none";
+
+                        System.Diagnostics.Trace.TraceInformation(
+                            "NexVoyService [{0}] endpoint={1} hasKey={2} status={3} durationMs={4} contentType={5}",
+                            startedAt, endpoint, hasApiKey, code, sw.ElapsedMilliseconds, ctype);
 
                         if (code == 401 || code == 403)
+                        {
+                            System.Diagnostics.Trace.TraceError("NexVoyService: auth error HTTP " + code);
                             return Fail("Invalid or expired Tour Recommendation API key.");
+                        }
 
                         if (code == 422 || code == 400)
+                        {
+                            System.Diagnostics.Trace.TraceError("NexVoyService: validation HTTP " + code + " - " + SafeSnippet(body));
                             return Fail("Some answers were not accepted: " + ReadDetail(body));
+                        }
 
                         if (code == 429)
+                        {
+                            System.Diagnostics.Trace.TraceError("NexVoyService: rate limit HTTP 429");
                             return Fail("Recommendation API rate limit reached. Please try again shortly.");
+                        }
 
                         if (code == 502 || code == 503 || code == 504)
-                            return Fail("Recommendation service is waking up or temporarily unavailable. Please try again in a minute.");
+                        {
+                            System.Diagnostics.Trace.TraceError("NexVoyService: cold start / upstream HTTP " + code + " body=" + SafeSnippet(body));
+                            return Fail("Recommendation service is waking up or temporarily unavailable. Please try again in a minute.", true);
+                        }
 
                         if (!resp.IsSuccessStatusCode)
+                        {
+                            System.Diagnostics.Trace.TraceError("NexVoyService: HTTP " + code + " - " + SafeSnippet(body));
                             return Fail("Recommendation service returned HTTP " + code + ".");
+                        }
 
                         var data = JsonConvert.DeserializeObject<NexVoyResponse>(body);
 
                         if (data == null || data.Results == null)
                         {
+                            System.Diagnostics.Trace.TraceError("NexVoyService: incomplete JSON response - " + SafeSnippet(body));
                             return Fail(
                                 "Recommendation service returned an incomplete response."
                             );
@@ -333,20 +383,36 @@ namespace TourwebsiteFYP.Services
                     }
                 }
             }
-            catch (TaskCanceledException)
+            catch (TaskCanceledException ex)
             {
-                return Fail("Recommendation request timed out. Please try again.");
+                sw.Stop();
+                System.Diagnostics.Trace.TraceError(
+                    "NexVoyService [{0}] endpoint={1} hasKey={2} durationMs={3} timeoutOrCancel: {4}",
+                    startedAt, endpoint, hasApiKey, sw.ElapsedMilliseconds, ex.GetType().Name);
+                return Fail("Recommendation request timed out. Please try again.", !cancellationToken.IsCancellationRequested);
             }
-            catch (HttpRequestException)
+            catch (HttpRequestException ex)
             {
-                return Fail("Could not reach the Tour Recommendation service. Check your internet connection.");
+                sw.Stop();
+                System.Diagnostics.Trace.TraceError(
+                    "NexVoyService [{0}] endpoint={1} hasKey={2} durationMs={3} httpError: {4}",
+                    startedAt, endpoint, hasApiKey, sw.ElapsedMilliseconds, ex.GetType().Name);
+                return Fail("Could not reach the Tour Recommendation service. Check your internet connection.", true);
             }
-            catch (JsonException)
+            catch (JsonException ex)
             {
+                sw.Stop();
+                System.Diagnostics.Trace.TraceError(
+                    "NexVoyService [{0}] endpoint={1} hasKey={2} durationMs={3} jsonError: {4}",
+                    startedAt, endpoint, hasApiKey, sw.ElapsedMilliseconds, ex.GetType().Name);
                 return Fail("The recommendation response could not be read.");
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                sw.Stop();
+                System.Diagnostics.Trace.TraceError(
+                    "NexVoyService [{0}] endpoint={1} hasKey={2} durationMs={3} error: {4}",
+                    startedAt, endpoint, hasApiKey, sw.ElapsedMilliseconds, ex.GetType().Name);
                 return Fail("Something went wrong while getting recommendations.");
             }
         }
@@ -376,11 +442,19 @@ namespace TourwebsiteFYP.Services
             }
         }
 
-        private static NexVoyServiceResult Fail(string message)
+        private static string SafeSnippet(string body)
+        {
+            if (string.IsNullOrEmpty(body)) return "";
+            string clean = body.Replace("\r", " ").Replace("\n", " ").Trim();
+            return clean.Length > 200 ? clean.Substring(0, 200) : clean;
+        }
+
+        private static NexVoyServiceResult Fail(string message, bool isTransient = false)
         {
             return new NexVoyServiceResult
             {
                 Success = false,
+                IsTransient = isTransient,
                 Error = message
             };
         }

@@ -1,4 +1,4 @@
-﻿@* =========================================
+@* =========================================
     VENDOR MARKETPLACE - Views/VendorMarketPlace/Index.cshtml
     ========================================= *@
 @model IEnumerable<TourwebsiteFYP.DB_data_models.Product>
@@ -18,7 +18,7 @@
     Func<string, string> ResolveImg = (url) =>
     {
         if (string.IsNullOrWhiteSpace(url))
-            return "https://images.unsplash.com/photo-1607082349566-187342175e2f?w=900&q=85&fit=crop";
+            return "https://images.unsplash.com/photo-1607082349566-187342175e2f?w=600&q=75&auto=format&fit=crop";
 
         url = url.Replace('\\', '/');
 
@@ -654,7 +654,7 @@
     <div class="mkt-search-wrap">
         <div class="mkt-search-glass">
             <i class="fas fa-search"></i>
-            <input type="text" id="mktSearchInput" placeholder="Search products" oninput="filterProducts()" />
+            <input type="text" id="mktSearchInput" name="mktSearch" placeholder="Search products" aria-label="Search marketplace products" autocomplete="off" oninput="filterProducts()" />
             <button onclick="document.getElementById('products-section').scrollIntoView({behavior:'smooth'})">Search</button>
         </div>
     </div>
@@ -700,8 +700,8 @@
                 <a href="@Url.Action("Details", "Product", new { id = t.ProductId })" class="trend-card">
                     <div class="trend-img">
                         <span class="trend-rank">#@(i + 1)</span>
-                        <img src="@ResolveImg(t.ImageUrl)" alt="@t.ProductName"
-                             onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1607082349566-187342175e2f?w=900&q=85&fit=crop';" />
+                        <img src="@ResolveImg(t.ImageUrl)" alt="@t.ProductName" class="nexvoy-image-loading" loading="lazy" decoding="async"
+                             onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1607082349566-187342175e2f?w=600&q=75&auto=format&fit=crop';this.classList.remove('nexvoy-image-loading');" />
                     </div>
                     <div class="trend-body">
                         <div class="trend-title">@t.ProductName</div>
@@ -760,7 +760,7 @@
                 <button class="mkt-filter-btn" data-type="@pt.ProductTypeId" onclick="filterByType('@pt.ProductTypeId', this)">@pt.TypeName</button>
             }
         </div>
-        <select class="mkt-sort-select" onchange="sortProducts(this.value)">
+        <select id="mktSortSelect" name="mktSort" class="mkt-sort-select" aria-label="Sort marketplace products" autocomplete="off" onchange="sortProducts(this.value)">
             <option value="default">Sort: Featured</option>
             <option value="price-asc">Price: Low  High</option>
             <option value="price-desc">Price: High  Low</option>
@@ -782,8 +782,8 @@
                    data-rating="@p.Rating">
                     <div class="prod-img">
                         <span class="@StockBadgeClass(p.StockStatus)">@(p.StockStatus ?? "In Stock")</span>
-                        <img src="@ResolveImg(p.ImageUrl)" alt="@p.ProductName" loading="lazy"
-                             onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1607082349566-187342175e2f?w=900&q=85&fit=crop';" />
+                        <img src="@ResolveImg(p.ImageUrl)" alt="@p.ProductName" class="nexvoy-image-loading" loading="lazy" decoding="async"
+                             onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1607082349566-187342175e2f?w=600&q=75&auto=format&fit=crop';this.classList.remove('nexvoy-image-loading');" />
                     </div>
                     <div class="prod-body">
                         <div class="prod-vendor">@(p.Vendor != null ? p.Vendor.VendorName : "Marketplace")</div>

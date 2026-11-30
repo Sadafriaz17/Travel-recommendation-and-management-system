@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Mvc;
 using Newtonsoft.Json;
@@ -38,8 +39,11 @@ namespace TourwebsiteFYP.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [OutputCache(NoStore = true, Duration = 0, VaryByParam = "*")]
         public async Task<ActionResult> Recommend(NexVoyFormModel form)
         {
+            try
+            {
             if (form == null)
             {
                 return Reply(false, "Invalid recommendation request.");
@@ -146,12 +150,14 @@ namespace TourwebsiteFYP.Controllers
                 req.TravelMonth = startDate.Month;
             }
 
-            var result = await _service.RecommendAsync(req);
+            var result = await _service.RecommendAsync(req, GetClientDisconnectToken());
 
             if (result == null || !result.Success)
             {
-                return Reply(false, result != null ? result.Error
-                    : "Could not get destination recommendations.");
+                string err = result != null ? result.Error : "Could not get destination recommendations.";
+                System.Diagnostics.Trace.TraceError("TourPlannerController.Recommend failed: " + err);
+                int code = (result != null && result.IsTransient) ? 503 : 200;
+                return Reply(false, err, null, code);
             }
 
             if (result.Data == null ||
@@ -162,10 +168,17 @@ namespace TourwebsiteFYP.Controllers
             }
 
             return Reply(true, null, result.Data);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("TourPlannerController.Recommend unhandled exception: " + ex.GetType().Name);
+                return Reply(false, "The recommendation service is not answering right now. Please try again in a minute.", null, 500);
+            }
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [OutputCache(NoStore = true, Duration = 0, VaryByParam = "*")]
         public async Task<ActionResult> Packing(NexVoyPackForm f)
         {
             if (f == null) return Reply(false, "Missing packing request.");
@@ -315,11 +328,12 @@ namespace TourwebsiteFYP.Controllers
                 ["options"] = new JObject()
             };
 
-            var result = await _packing.PackAsync(request);
+            var result = await _packing.PackAsync(request, GetClientDisconnectToken());
 
             if (result == null || !result.Success)
             {
-                return Reply(false, result != null ? result.Error : "Could not generate the packing list.");
+                int code = (result != null && result.IsTransient) ? 503 : 200;
+                return Reply(false, result != null ? result.Error : "Could not generate the packing list.", null, code);
             }
 
             if (result.Data == null)
@@ -426,8 +440,59 @@ namespace TourwebsiteFYP.Controllers
             return null;
         }
 
-        private ContentResult Reply(bool success, string error, object data = null)
+        protected override void OnException(ExceptionContext filterContext)
         {
+            if (filterContext != null &&
+                !filterContext.ExceptionHandled &&
+                filterContext.Exception is HttpAntiForgeryException)
+            {
+                string actionName = filterContext.RouteData?.Values["action"] as string ?? "";
+                bool expectsJson =
+                    string.Equals(actionName, "Recommend", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(actionName, "Packing", StringComparison.OrdinalIgnoreCase) ||
+                    (filterContext.HttpContext?.Request?.IsAjaxRequest() ?? false);
+
+                filterContext.ExceptionHandled = true;
+                System.Diagnostics.Trace.TraceWarning("TourPlannerController: anti-forgery validation failed for action " + actionName);
+
+                if (expectsJson)
+                {
+                    filterContext.Result = Reply(
+                        false,
+                        "Your session or security token has expired. Please refresh the page and try again.",
+                        null,
+                        400);
+                }
+                else
+                {
+                    TempData["PackingError"] = "Your session or security token has expired. Please refresh the page and try again.";
+                    filterContext.Result = RedirectToAction("Index");
+                }
+                return;
+            }
+
+            base.OnException(filterContext);
+        }
+
+        private CancellationToken GetClientDisconnectToken()
+        {
+            try
+            {
+                return Response != null ? Response.ClientDisconnectedToken : CancellationToken.None;
+            }
+            catch
+            {
+                return CancellationToken.None;
+            }
+        }
+
+        private ContentResult Reply(bool success, string error, object data = null, int statusCode = 200)
+        {
+            Response.StatusCode = statusCode;
+            Response.TrySkipIisCustomErrors = true;
+            Response.Cache.SetCacheability(System.Web.HttpCacheability.NoCache);
+            Response.Cache.SetNoStore();
+
             return Content(
                 JsonConvert.SerializeObject(new
                 {

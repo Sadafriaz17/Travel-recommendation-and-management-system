@@ -2,6 +2,7 @@ using System;
 using System.Configuration;
 using System.Diagnostics;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
@@ -150,6 +151,7 @@ namespace TourwebsiteFYP.Services
         /// </summary>
         private static HttpClient CreateHttpClient()
         {
+            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
             var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
             client.DefaultRequestHeaders.Add(MerchantSecretHeader, SecretKey);
             return client;

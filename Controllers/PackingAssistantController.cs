@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Mvc;
 using Newtonsoft.Json;
@@ -293,13 +294,16 @@ namespace TourwebsiteFYP.Controllers
                     ["options"] = options
                 };
 
-                var result = await _service.PackAsync(request);
+                var result = await _service.PackAsync(request, GetClientDisconnectToken());
 
                 if (result == null)
                     return Reply(false, "The Packing Assistant API returned no result.");
 
                 if (!result.Success)
-                    return Reply(false, result.Error ?? "The Packing Assistant API reported an error.");
+                {
+                    int code = result.IsTransient ? 503 : 200;
+                    return Reply(false, result.Error ?? "The Packing Assistant API reported an error.", null, code);
+                }
 
                 if (result.Data == null)
                     return Reply(false, "The API did not return packing data.");
@@ -332,8 +336,13 @@ namespace TourwebsiteFYP.Controllers
 
         // Builds the response with Newtonsoft, not with Json().
         // Json() uses JavaScriptSerializer, which turns a JToken into nested arrays.
-        private ContentResult Reply(bool success, string error, JToken data = null)
+        private ContentResult Reply(bool success, string error, JToken data = null, int statusCode = 200)
         {
+            Response.StatusCode = statusCode;
+            Response.TrySkipIisCustomErrors = true;
+            Response.Cache.SetCacheability(System.Web.HttpCacheability.NoCache);
+            Response.Cache.SetNoStore();
+
             var envelope = new JObject
             {
                 ["success"] = success,
@@ -353,6 +362,51 @@ namespace TourwebsiteFYP.Controllers
             }
 
             return Content(body, "application/json");
+        }
+
+        protected override void OnException(ExceptionContext filterContext)
+        {
+            if (filterContext != null &&
+                !filterContext.ExceptionHandled &&
+                filterContext.Exception is HttpAntiForgeryException)
+            {
+                string actionName = filterContext.RouteData?.Values["action"] as string ?? "";
+                bool expectsJson =
+                    string.Equals(actionName, "Generate", StringComparison.OrdinalIgnoreCase) ||
+                    (filterContext.HttpContext?.Request?.IsAjaxRequest() ?? false);
+
+                filterContext.ExceptionHandled = true;
+                Trace.TraceWarning("[PackingAssistant] Anti-forgery validation failed for action " + actionName);
+
+                if (expectsJson)
+                {
+                    filterContext.Result = Reply(
+                        false,
+                        "Your session or security token has expired. Please refresh the page and try again.",
+                        null,
+                        400);
+                }
+                else
+                {
+                    TempData["PackingError"] = "Your session or security token has expired. Please refresh the page and try again.";
+                    filterContext.Result = RedirectToAction("Index");
+                }
+                return;
+            }
+
+            base.OnException(filterContext);
+        }
+
+        private CancellationToken GetClientDisconnectToken()
+        {
+            try
+            {
+                return Response != null ? Response.ClientDisconnectedToken : CancellationToken.None;
+            }
+            catch
+            {
+                return CancellationToken.None;
+            }
         }
 
         private static int CountOf(JObject data, string key)

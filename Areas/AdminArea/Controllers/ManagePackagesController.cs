@@ -8,6 +8,7 @@ using System.Web;
 using System.Web.Mvc;
 using TourwebsiteFYP.DB_data_models;
 using TourwebsiteFYP.Filter;
+using TourwebsiteFYP.Helpers;
 
 namespace TourwebsiteFYP.Areas.AdminArea.Controllers
 {
@@ -55,7 +56,8 @@ public ActionResult Index()
                 _context.Packages.Add(package);
                 _context.SaveChanges();
 
-             
+                // Invalidate public catalog cache so the new package appears immediately
+                CacheHelper.InvalidatePublicCatalog();
 
                 TempData["SuccessMessage"] = "Package created successfully!";
                 return RedirectToAction("Index");
@@ -101,6 +103,9 @@ public ActionResult Index()
 
                     _context.SaveChanges();
 
+                    // Invalidate public catalog cache so the update appears immediately
+                    CacheHelper.InvalidatePublicCatalog();
+
                     TempData["SuccessMessage"] = "Package updated successfully!";
                     return RedirectToAction("Index");
                 }
@@ -121,6 +126,10 @@ public ActionResult Index()
             {
                 _context.Packages.Remove(package);
                 _context.SaveChanges();
+
+                // Invalidate public catalog cache so the deletion appears immediately
+                CacheHelper.InvalidatePublicCatalog();
+
                 TempData["SuccessMessage"] = "Package deleted successfully!";
             }
             else

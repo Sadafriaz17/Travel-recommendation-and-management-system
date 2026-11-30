@@ -1,0 +1,276 @@
+﻿@model TourwebsiteFYP.DB_data_models.Blog
+@{
+    ViewBag.Title = "Edit Blog";
+    ViewBag.ActivePage = "Blog";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+@section HeadStyles {
+    <style>
+        .blog-editor-wrap {
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 3rem 16px 5rem;
+        }
+        .blog-editor-card {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 18px;
+            padding: 2rem;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.06);
+        }
+        .be-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1.75rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .be-header h2 {
+            font-size: clamp(1.3rem, 4vw, 1.75rem);
+            font-weight: 700;
+            margin: 0;
+        }
+        .be-group { margin-bottom: 1.35rem; }
+        .be-label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 0.45rem;
+        }
+        .be-input, .be-textarea {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1px solid #d1d5db;
+            border-radius: 10px;
+            font-family: var(--font-main);
+            font-size: 1rem;
+            color: #1a1a1a;
+            background: #fff;
+            outline: none;
+        }
+        .be-input:focus, .be-textarea:focus {
+            border-color: #1a1a1a;
+            box-shadow: 0 0 0 3px rgba(26,26,26,0.08);
+        }
+        .be-textarea {
+            min-height: 240px;
+            resize: vertical;
+            line-height: 1.65;
+        }
+        .be-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            margin-bottom: 0.5rem;
+        }
+        .be-tool-btn {
+            min-height: 36px;
+            padding: 0.35rem 0.75rem;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            background: #f9fafb;
+            color: #1a1a1a;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .be-tool-btn:hover { background: #e5e7eb; }
+        .be-hint {
+            font-size: 0.78rem;
+            color: #6b7280;
+            margin-top: 0.35rem;
+            display: block;
+        }
+        .be-preview {
+            margin-top: 0.75rem;
+            max-width: 260px;
+            max-height: 160px;
+            object-fit: cover;
+            border-radius: 10px;
+            border: 1px solid #e5e7eb;
+            display: block;
+        }
+        .be-actions {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            margin-top: 1.75rem;
+        }
+        .be-btn-cancel {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 44px;
+            padding: 0.75rem 1.5rem;
+            border-radius: 50px;
+            border: 1px solid #d1d5db;
+            color: #374151;
+            font-weight: 600;
+            text-decoration: none;
+        }
+        .validation-summary-errors {
+            background: #fef2f2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+            border-radius: 10px;
+            padding: 0.85rem 1rem;
+            margin-bottom: 1.25rem;
+            font-size: 0.88rem;
+        }
+        .validation-summary-errors ul { list-style: disc; padding-left: 1.25rem; }
+
+        @@media (max-width: 480px) {
+            .blog-editor-card { padding: 1.25rem; }
+            .be-actions .btn-primary,
+            .be-actions .be-btn-cancel { width: 100%; }
+        }
+    </style>
+}
+
+<section class="hero-wrapper hero-inner">
+    <div class="hero-content">
+        @{
+            ViewBag.HeroCrumbs = new object[] {
+                new { Name = "Home", Url = "/" },
+                new { Name = "Blog", Url = "/Blog" },
+                new { Name = "Edit Blog", Url = (string)null }
+            };
+        }
+        @Html.Partial("~/Views/Shared/_HeroBreadcrumb.cshtml")
+        <h1>Edit Blog</h1>
+        <p>Refine your story and save your changes.</p>
+    </div>
+</section>
+
+<div class="blog-editor-wrap">
+    <div class="blog-editor-card">
+        <div class="be-header">
+            <h2>Edit Blog Post</h2>
+            <a href="@Url.Action("MyBlogs", "Blog")" class="be-btn-cancel" style="min-height:40px;padding:0.45rem 1rem;font-size:0.85rem;">
+                <i class="fas fa-arrow-left" style="margin-right:6px;"></i> My Blogs
+            </a>
+        </div>
+
+        @using (Html.BeginForm("Edit", "Blog", FormMethod.Post, new { enctype = "multipart/form-data", id = "blogForm" }))
+        {
+            @Html.AntiForgeryToken()
+            @Html.HiddenFor(m => m.BlogId)
+            @Html.ValidationSummary(false, "", new { @class = "validation-summary-errors" })
+
+            <div class="be-group">
+                <label class="be-label" for="Title">Blog Title *</label>
+                <input type="text" id="Title" name="Title" class="be-input"
+                       value="@Model.Title"
+                       maxlength="200" autocomplete="off" required />
+                <span class="be-hint">Max 200 characters.</span>
+            </div>
+
+            <div class="be-group">
+                <label class="be-label" for="img">Cover Image (leave empty to keep current)</label>
+                @if (!string.IsNullOrEmpty(Model.FeaturedImage))
+                {
+                    <img id="imgPreview" src="@Model.FeaturedImage" class="be-preview" alt="Current cover" onerror="this.style.display='none'" />
+                }
+                else
+                {
+                    <img id="imgPreview" class="be-preview" style="display:none;" alt="Cover preview" />
+                }
+                <input type="file" id="img" name="img" class="be-input" style="margin-top:0.6rem;" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+                <span class="be-hint">JPG, PNG, or WebP only. Maximum size: 2 MB.</span>
+            </div>
+
+            <div class="be-group">
+                <label class="be-label" for="Content">Content *</label>
+                <div class="be-toolbar">
+                    <button type="button" class="be-tool-btn" onclick="wrapTag('b')"><b>B</b></button>
+                    <button type="button" class="be-tool-btn" onclick="wrapTag('i')"><i>I</i></button>
+                    <button type="button" class="be-tool-btn" onclick="wrapTag('h3')">H3</button>
+                    <button type="button" class="be-tool-btn" onclick="wrapTag('p')">Paragraph</button>
+                    <button type="button" class="be-tool-btn" onclick="insertList()">List</button>
+                    <button type="button" class="be-tool-btn" onclick="insertLink()">Link</button>
+                </div>
+                <textarea id="Content" name="Content" class="be-textarea"
+                          maxlength="50000" autocomplete="off" required>@Model.Content</textarea>
+                <span class="be-hint">Safe HTML tags (headings, bold, italic, lists, links, images) are supported. Scripts are automatically blocked.</span>
+            </div>
+
+            <div class="be-actions">
+                <button type="submit" id="saveBlogBtn" class="btn-primary">
+                    <i class="fas fa-save"></i> Save Changes
+                </button>
+                <a href="@Url.Action("MyBlogs", "Blog")" class="be-btn-cancel">Cancel</a>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function wrapTag(tag) {
+            var ta = document.getElementById('Content');
+            if (!ta) return;
+            var start = ta.selectionStart, end = ta.selectionEnd;
+            var sel = ta.value.substring(start, end) || 'Text';
+            var replacement = '<' + tag + '>' + sel + '</' + tag + '>';
+            ta.value = ta.value.substring(0, start) + replacement + ta.value.substring(end);
+            ta.focus();
+        }
+        function insertList() {
+            var ta = document.getElementById('Content');
+            if (!ta) return;
+            var start = ta.selectionStart;
+            var snippet = '\n<ul>\n  <li>Item 1</li>\n  <li>Item 2</li>\n</ul>\n';
+            ta.value = ta.value.substring(0, start) + snippet + ta.value.substring(ta.selectionEnd);
+            ta.focus();
+        }
+        function insertLink() {
+            var url = prompt('Enter URL (https://...):');
+            if (!url) return;
+            var ta = document.getElementById('Content');
+            var start = ta.selectionStart, end = ta.selectionEnd;
+            var text = ta.value.substring(start, end) || 'Link text';
+            var snippet = '<a href="' + url + '">' + text + '</a>';
+            ta.value = ta.value.substring(0, start) + snippet + ta.value.substring(end);
+            ta.focus();
+        }
+
+        document.getElementById('img').addEventListener('change', function () {
+            var file = this.files && this.files[0];
+            var preview = document.getElementById('imgPreview');
+            if (!file) return;
+            if (file.size > 2 * 1024 * 1024) {
+                alert('Cover image must be 2 MB or smaller.');
+                this.value = '';
+                return;
+            }
+            var ext = file.name.split('.').pop().toLowerCase();
+            if (['jpg', 'jpeg', 'png', 'webp'].indexOf(ext) === -1) {
+                alert('Only JPG, PNG, and WebP images are allowed.');
+                this.value = '';
+                return;
+            }
+            preview.src = URL.createObjectURL(file);
+            preview.style.display = 'block';
+        });
+
+        document.getElementById('blogForm').addEventListener('submit', function (e) {
+            var title = document.getElementById('Title').value.trim();
+            var content = document.getElementById('Content').value.trim();
+            if (!title || !content) {
+                e.preventDefault();
+                alert('Please enter both a title and content.');
+                return;
+            }
+            var btn = document.getElementById('saveBlogBtn');
+            if (btn.disabled) { e.preventDefault(); return; }
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+        });
+    </script>
+}
+

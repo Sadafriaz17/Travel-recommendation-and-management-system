@@ -1,4 +1,4 @@
-﻿@{
+@{
     ViewBag.Title = "Home";
     ViewBag.ActivePage = "Home";
     Layout = "~/Views/Shared/_Layout.cshtml";
@@ -12,7 +12,7 @@
 
     :root {
         --ink: #1a1a1a;
-        --ink-soft: #6b7280;
+        --ink-soft: #4b5563;
         --paper: #ffffff;
         --paper-tint: #f8f9fb;
         --accent: #0d9488;
@@ -27,7 +27,11 @@
     }
 
     .section-padding {
-        padding: 6rem 0;
+        padding: 5rem 0;
+    }
+
+    #site-footer {
+        margin-top: 0;
     }
 
     /*  Section header - a lede line, not a tracked-out badge  */
@@ -150,7 +154,7 @@
     }
 
         #hero-query::placeholder {
-            color: #9ca3af;
+            color: #525866;
         }
 
     .hero-search select {
@@ -185,6 +189,39 @@
         .btn-search:hover {
             background: var(--accent-dark);
         }
+
+    @@media (max-width: 768px) {
+        .hero-search {
+            flex-direction: column;
+            align-items: stretch;
+            width: calc(100% - 2rem);
+            max-width: 480px;
+            margin: 1.5rem auto 0;
+            padding: 0.6rem;
+            gap: 0.35rem;
+        }
+
+            .hero-search .search-item {
+                width: 100%;
+                min-width: 0;
+                padding: 0.7rem 0.85rem;
+                gap: 0.75rem;
+                border-bottom: 1px solid var(--line);
+            }
+
+                .hero-search .search-item:not(:last-of-type)::after {
+                    display: none;
+                }
+
+                .hero-search .search-item:last-of-type {
+                    border-bottom: none;
+                }
+
+            .hero-search .btn-search {
+                width: 100%;
+                margin-top: 0.25rem;
+            }
+    }
 
     /*  Trust strip: plain, factual, no icon-badge kit  */
     .trust-strip {
@@ -348,8 +385,33 @@
         }
 
         .split-image-wrapper-custom {
-            height: 320px;
+            height: 300px;
         }
+
+        .split-image-overlay {
+            left: 10px;
+            right: 10px;
+            bottom: 10px;
+            padding: 0.7rem 0.85rem;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 0.5rem 0.75rem;
+            box-sizing: border-box;
+        }
+
+            .split-image-overlay span {
+                min-width: 0;
+                gap: 6px;
+                font-size: 0.78rem;
+                white-space: nowrap;
+            }
+
+            .split-image-overlay button {
+                flex: 1 1 100%;
+                width: 100%;
+                padding: 0.5rem 1rem;
+                text-align: center;
+            }
 
         .section-head h2, .journey-copy h2 {
             font-size: 1.7rem;
@@ -360,7 +422,7 @@
          centered hero-in-a-hero with a decorative gradient blob  */
     .ai-band {
         background: var(--ink);
-        padding: 5.5rem 0;
+        padding: 5rem 0;
     }
 
     .ai-layout {
@@ -375,7 +437,7 @@
         font-style: italic;
         font-weight: 500;
         font-size: 1.1rem;
-        color: var(--ink-soft);
+        color: #cbd5e1;
         display: block;
         margin-bottom: 0.4rem;
     }
@@ -390,7 +452,7 @@
     }
 
     .ai-intro p {
-        color: rgba(255,255,255,0.62);
+        color: rgba(255,255,255,0.82);
         font-size: 0.98rem;
         line-height: 1.65;
         max-width: 34ch;
@@ -408,13 +470,19 @@
         display: flex;
         flex-direction: column;
         gap: 0.5rem;
-        border-bottom: 1px solid rgba(255,255,255,0.18);
+        border-bottom: 1px solid rgba(255,255,255,0.24);
         padding-bottom: 0.6rem;
+        min-width: 0;
+    }
+
+    .ai-form-group--full {
+        grid-column: span 2;
     }
 
         .ai-form-group label {
-            font-size: 0.75rem;
-            color: rgba(255,255,255,0.5);
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: rgba(255,255,255,0.85);
         }
 
         .ai-form-group select,
@@ -429,9 +497,13 @@
             width: 100%;
             -webkit-appearance: none;
             appearance: none;
+        }
+
+        .ai-form-group select {
             background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235eead4' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
             background-repeat: no-repeat;
             background-position: right center;
+            padding-right: 1.25rem;
         }
 
             .ai-form-group select option {
@@ -440,7 +512,7 @@
             }
 
             .ai-form-group input::placeholder {
-                color: rgba(255,255,255,0.35);
+                color: rgba(255,255,255,0.65);
             }
 
     .btn-ai-generate {
@@ -471,9 +543,19 @@
         }
     }
 
+    @@media (max-width: 768px) {
+        .ai-band {
+            padding: 3.5rem 0;
+        }
+    }
+
     @@media (max-width: 560px) {
         .ai-form-grid {
             grid-template-columns: 1fr;
+        }
+
+        .ai-form-group--full {
+            grid-column: span 1;
         }
     }
 
@@ -542,6 +624,10 @@
                 line-height: 1.6;
                 margin: 0;
                 max-width: 60ch;
+                display: -webkit-box;
+                -webkit-line-clamp: 3;
+                -webkit-box-orient: vertical;
+                overflow: hidden;
             }
 
     @@media (max-width: 700px) {
@@ -553,6 +639,10 @@
             .blog-row .blog-img-wrap {
                 height: 200px;
             }
+
+            .blog-row .blog-body p {
+                -webkit-line-clamp: 2;
+            }
     }
 </style>
 
@@ -561,17 +651,18 @@
     <div class="hero-content">
 
         <h1>Extraordinary natural and<br />cultural charm</h1>
-        <p>Exploring Indonesia is an unforgettable adventure.</p>
+        <p>Discover beautiful places around the world and plan your next trip with confidence.</p>
         <form class="hero-search" method="get" action="@Url.Action("Search", "Home")" id="hero-search-form">
             <div class="search-item">
                 <i class="fas fa-map-marker-alt"></i>
                 <input type="text" name="query" id="hero-query"
-                       placeholder="Destination, package, product..."
+                       placeholder="Where to?"
+                       aria-label="Search destination, package, or product"
                        autocomplete="off" />
             </div>
             <div class="search-item">
                 <i class="fas fa-wallet"></i>
-                <select name="budget" id="hero-budget">
+                <select name="budget" id="hero-budget" aria-label="Budget" autocomplete="off">
                     <option value="">Any Budget</option>
                     <option value="under500">Under $500</option>
                     <option value="500-2000">$500  $2,000</option>
@@ -581,7 +672,7 @@
             </div>
             <div class="search-item">
                 <i class="fas fa-users"></i>
-                <select name="guests" id="hero-guests">
+                <select name="guests" id="hero-guests" aria-label="Number of guests" autocomplete="off">
                     <option value="">Any Guests</option>
                     <option value="1">1 Guest</option>
                     <option value="2">2 Guests</option>
@@ -597,8 +688,8 @@
     <div class="stats-wrapper">
         <div class="stats-grid">
             <div class="stat-item"><h4>10M+</h4><p>Total Visitors</p></div>
-            <div class="stat-item"><h4>09+</h4><p>Year of Experience</p></div>
-            <div class="stat-item"><h4>12K</h4><p>Total Destination</p></div>
+            <div class="stat-item"><h4>9+</h4><p>Year of Experience</p></div>
+            <div class="stat-item"><h4>12K</h4><p>Total Destinations</p></div>
             <div class="stat-item"><h4>5.0</h4><p>User Rating</p></div>
         </div>
     </div>
@@ -623,7 +714,10 @@
     <div class="container">
         <div class="split-section-custom">
             <div class="split-image-wrapper-custom">
-                <img src="/images/sideimage.jpg" alt="Traveler exploring" loading="lazy" />
+                <picture>
+                    <source srcset="/Images/sideimage.webp" type="image/webp" />
+                    <img src="/Images/sideimage.jpg" alt="Traveler exploring" class="nexvoy-image-loading" loading="lazy" decoding="async" width="600" height="560" />
+                </picture>
                 <div class="split-image-overlay">
                     <span><i class="fas fa-map-marker-alt"></i> Date</span>
                     <span><i class="fas fa-calendar-alt"></i> Budget</span>
@@ -698,7 +792,7 @@
                 <div class="ai-form-grid">
                     <div class="ai-form-group">
                         <label for="htDest">Destination</label>
-                        <select id="htDest" name="destination">
+                        <select id="htDest" name="destination" autocomplete="off">
                             <option value="">Select region</option>
                             <option value="Europe">Europe</option>
                             <option value="Asia">Asia</option>
@@ -711,12 +805,12 @@
 
                     <div class="ai-form-group">
                         <label for="htTemp">Temperature</label>
-                        <input type="text" id="htTemp" name="temperature" placeholder="e.g. warm, tropical, 20C" />
+                        <input type="text" id="htTemp" name="temperature" placeholder="e.g. warm, tropical, 20°C" autocomplete="off" />
                     </div>
 
                     <div class="ai-form-group">
                         <label for="htDur">Duration</label>
-                        <select id="htDur" name="duration">
+                        <select id="htDur" name="duration" autocomplete="off">
                             <option value="3">3 days</option>
                             <option value="5" selected>5 days</option>
                             <option value="7">7 days</option>
@@ -727,7 +821,7 @@
 
                     <div class="ai-form-group">
                         <label for="htStyle">Travel style</label>
-                        <select id="htStyle" name="style">
+                        <select id="htStyle" name="style" autocomplete="off">
                             <option value="Luxury">Luxury</option>
                             <option value="Budget">Budget</option>
                             <option value="Adventure">Adventure</option>
@@ -736,9 +830,9 @@
                         </select>
                     </div>
 
-                    <div class="ai-form-group" style="grid-column: span 2;">
+                    <div class="ai-form-group ai-form-group--full">
                         <label for="htBudget">Budget range</label>
-                        <select id="htBudget" name="budget">
+                        <select id="htBudget" name="budget" autocomplete="off">
                             <option value="1000">Under $1,000</option>
                             <option value="3000">$1,000 &ndash; $3,000</option>
                             <option value="5000">$3,000 &ndash; $5,000</option>
@@ -787,7 +881,7 @@
     var form = document.getElementById('homeTripForm');
     if (!form) return;
 
-    // Existing Tour Planner page Ã¢â‚¬â€ same controller, same action, same route.
+    // Existing Tour Planner page — same controller, same action, same route.
     var tourPlannerUrl = '@Url.Action("Index", "TourPlanner")';
 
     form.addEventListener('submit', function (e) {
@@ -801,7 +895,7 @@
     });
 
     // Keep the existing inline hint hidden when the user changes the
-    // destination dropdown Ã¢â‚¬â€ visual behaviour only, no navigation impact.
+    // destination dropdown — visual behaviour only, no navigation impact.
     var destEl = document.getElementById('htDest');
     var errEl  = document.getElementById('htDestError');
     if (destEl && errEl) {
