@@ -83,6 +83,9 @@
             justify-content: center;
         }
         .blog-card-author { font-size: 0.85rem; font-weight: 600; color: var(--ink, #1a1a1a); }
+        .blog-pagination { display: flex; justify-content: center; align-items: center; gap: 0.5rem; margin-top: 1.5rem; }
+        .blog-pagination a, .blog-pagination span { padding: 0.55rem 0.85rem; border: 1px solid var(--line, #e5e7eb); border-radius: 8px; text-decoration: none; color: var(--ink, #1a1a1a); }
+        .blog-pagination .active { background: var(--ink, #1a1a1a); color: #fff; }
 
         @@media (max-width: 900px) { .blog-page-grid { grid-template-columns: repeat(2, 1fr); } }
         @@media (max-width: 600px) { .blog-page-grid { grid-template-columns: 1fr; } }
@@ -101,6 +104,7 @@
         <h1>Travel Stories &amp; Tips</h1>
         <p>Expert guides, destination inspiration, and stories from the road.</p>
     </div>
+
 </section>
 
 <div class="container section-padding">
@@ -109,17 +113,16 @@
         {
             foreach (var post in Model)
             {
-                var img = !string.IsNullOrEmpty(post.FeaturedImage) ? post.FeaturedImage : "/images/default-blog.jpg";
+                var img = !string.IsNullOrEmpty(post.FeaturedImage) ? post.FeaturedImage : "/Images/background.webp";
                 var date = post.CreatedDate?.ToString("MMM dd, yyyy") ?? "";
                 var author = post.User != null ? post.User.FullName : "Admin";
                 var initial = author.Substring(0, 1).ToUpper();
-                var excerpt = !string.IsNullOrEmpty(post.Content) && post.Content.Length > 120
-                                ? post.Content.Substring(0, 120) + "..."
-                                : post.Content;
+                var plainContent = TourwebsiteFYP.Helpers.BlogSafetyHelper.GetPlainText(post.Content);
+                var excerpt = plainContent.Length > 120 ? plainContent.Substring(0, 120) + "..." : plainContent;
 
                 <div class="blog-card">
                     <a href="@Url.Action("Details", "Blog", new { id = post.BlogId })" class="blog-card-img">
-                        <img src="@img" alt="@post.Title" class="nexvoy-image-loading" loading="lazy" decoding="async" width="400" height="220" onerror="this.onerror=null;this.src='/images/default-blog.jpg';this.classList.remove('nexvoy-image-loading');" />
+                        <img src="@img" alt="@post.Title" class="nexvoy-image-loading" loading="lazy" decoding="async" width="400" height="220" onerror="this.onerror=null;this.src='/Images/background.webp';this.classList.remove('nexvoy-image-loading');" />
                     </a>
                     <div class="blog-card-body">
                         <div class="blog-card-meta">@date</div>
@@ -141,3 +144,20 @@
         }
     </div>
 </div>
+
+@if ((int)(ViewBag.PageCount ?? 1) > 1)
+{
+    <nav class="blog-pagination" aria-label="Blog pages">
+        @for (int page = 1; page <= (int)ViewBag.PageCount; page++)
+        {
+            if (page == (int)ViewBag.CurrentPage)
+            {
+                <span class="active" aria-current="page">@page</span>
+            }
+            else
+            {
+                <a href="@Url.Action("Index", "Blog", new { page = page })">@page</a>
+            }
+        }
+    </nav>
+}

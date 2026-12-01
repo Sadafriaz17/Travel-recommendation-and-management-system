@@ -441,6 +441,7 @@
             .then(r => r.json())
             .then(data => {
                 if (!data.success && data.redirect) {
+                    if (data.message) window.alert(data.message);
                     window.location.href = data.redirect;
                     return;
                 }
@@ -455,4 +456,4 @@
             });
         }
     </script>
-}
+}

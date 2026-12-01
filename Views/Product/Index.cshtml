@@ -556,6 +556,7 @@
                 if (data.success) {
                     window.location.href = '/Cart/Index';
                 } else if (data.redirect) {
+                    if (data.message) window.alert(data.message);
                     window.location.href = data.redirect;
                 }
             })

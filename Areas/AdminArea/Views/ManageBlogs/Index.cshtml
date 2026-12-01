@@ -52,11 +52,11 @@
                     <tbody>
                         @foreach (var item in Model)
                         {
-                            string imgSrc = !string.IsNullOrEmpty(item.FeaturedImage) ? item.FeaturedImage : "/images/default-blog.jpg";
+                            string imgSrc = !string.IsNullOrEmpty(item.FeaturedImage) ? item.FeaturedImage : "/Images/background.webp";
                             <tr>
                                 <td style="color:var(--text-muted);font-size:12px;font-weight:600">#@item.BlogId</td>
                                 <td>
-                                    <img src="@imgSrc" alt="@item.Title" class="tbl-img" onerror="this.src='/images/default-blog.jpg'" />
+                                    <img src="@imgSrc" alt="@item.Title" class="tbl-img" onerror="this.onerror=null;this.src='/Images/background.webp'" />
                                 </td>
                                 <td style="font-weight:600;max-width:260px">
                                     <span class="text-truncate-cell">@item.Title</span>

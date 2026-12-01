@@ -85,11 +85,16 @@ namespace TourwebsiteFYP.Controllers
 
             if (userId == 0)
             {
+                string returnUrl = Request.UrlReferrer != null
+                    ? Request.UrlReferrer.PathAndQuery
+                    : Url.Action("Index", "Product");
+                if (!Url.IsLocalUrl(returnUrl)) returnUrl = Url.Action("Index", "Product");
+
                 return Json(new
                 {
                     success = false,
-                    message = "Please log in.",
-                    redirect = "/Login/Index"
+                    message = "Please sign in to add items to your cart.",
+                    redirect = Url.Action("Index", "Login", new { returnUrl = returnUrl })
                 });
             }
 
@@ -159,11 +164,16 @@ namespace TourwebsiteFYP.Controllers
 
             if (userId == 0)
             {
+                string returnUrl = Request.UrlReferrer != null
+                    ? Request.UrlReferrer.PathAndQuery
+                    : Url.Action("Index", "Package");
+                if (!Url.IsLocalUrl(returnUrl)) returnUrl = Url.Action("Index", "Package");
+
                 return Json(new
                 {
                     success = false,
-                    message = "Please log in.",
-                    redirect = "/Login/Index"
+                    message = "Please sign in to add items to your cart.",
+                    redirect = Url.Action("Index", "Login", new { returnUrl = returnUrl })
                 });
             }
 

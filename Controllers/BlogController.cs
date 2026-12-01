@@ -38,18 +38,25 @@ namespace TourwebsiteFYP.Controllers
         }
 
         //  BLOG INDEX (Public)
-        public ActionResult Index()
+        public ActionResult Index(int page = 1)
         {
-            var blogs = CacheHelper.GetOrAdd(CacheHelper.KeyBlogsList, 10, () =>
-            {
-                _context.Configuration.ProxyCreationEnabled = false;
-                return _context.Blogs
-                    .Include("User")
-                    .AsNoTracking()
-                    .OrderByDescending(b => b.CreatedDate)
-                    .Take(50)
-                    .ToList();
-            });
+            const int pageSize = 9;
+            page = Math.Max(1, page);
+            int totalBlogs = _context.Blogs.AsNoTracking().Count();
+            int pageCount = Math.Max(1, (int)Math.Ceiling(totalBlogs / (double)pageSize));
+            page = Math.Min(page, pageCount);
+
+            var blogs = _context.Blogs
+                .Include("User")
+                .AsNoTracking()
+                .OrderByDescending(b => b.CreatedDate)
+                .ThenByDescending(b => b.BlogId)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToList();
+
+            ViewBag.CurrentPage = page;
+            ViewBag.PageCount = pageCount;
             return View(blogs);
         }
 
@@ -93,10 +100,13 @@ namespace TourwebsiteFYP.Controllers
             int? uid = GetCurrentUserId();
             if (!uid.HasValue) return RedirectToAction("Index", "Login");
 
-            var myBlogs = _context.Blogs
+            bool includeLegacyAdminBlogs = IsCurrentUserAdmin();
+            var query = _context.Blogs
                 .Include("User")
                 .AsNoTracking()
-                .Where(b => b.AuthorId == uid.Value)
+                .Where(b => b.AuthorId == uid.Value || (includeLegacyAdminBlogs && b.AuthorId == null));
+
+            var myBlogs = query
                 .OrderByDescending(b => b.CreatedDate)
                 .ToList();
 
@@ -128,7 +138,7 @@ namespace TourwebsiteFYP.Controllers
             else if (cleanTitle.Length > BlogSafetyHelper.MaxTitleLength)
                 ModelState.AddModelError("Title", "Title cannot exceed 200 characters.");
 
-            if (string.IsNullOrEmpty(cleanContent))
+            if (!BlogSafetyHelper.HasVisibleContent(cleanContent))
                 ModelState.AddModelError("Content", "Content is required.");
             else if (cleanContent.Length > BlogSafetyHelper.MaxContentLength)
                 ModelState.AddModelError("Content", "Content is too long.");
@@ -203,7 +213,7 @@ namespace TourwebsiteFYP.Controllers
             else if (cleanTitle.Length > BlogSafetyHelper.MaxTitleLength)
                 ModelState.AddModelError("Title", "Title cannot exceed 200 characters.");
 
-            if (string.IsNullOrEmpty(cleanContent))
+            if (!BlogSafetyHelper.HasVisibleContent(cleanContent))
                 ModelState.AddModelError("Content", "Content is required.");
             else if (cleanContent.Length > BlogSafetyHelper.MaxContentLength)
                 ModelState.AddModelError("Content", "Content is too long.");

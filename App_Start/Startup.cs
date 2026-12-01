@@ -42,11 +42,32 @@ namespace TourwebsiteFYP
 
             // External cookie holds the Google identity for a moment, between the
             // Google redirect and our ExternalLoginCallback action.
+            app.UseCookieAuthentication(new CookieAuthenticationOptions
+            {
+                AuthenticationType = DefaultAuthenticationTypes.ApplicationCookie,
+                CookieName = ".NEXVOY.Auth",
+                CookiePath = "/",
+                CookieHttpOnly = true,
+                CookieSecure = CookieSecureOption.Always,
+                CookieSameSite = SameSiteMode.Lax,
+                ExpireTimeSpan = TimeSpan.FromDays(14),
+                SlidingExpiration = true,
+                LoginPath = new PathString("/Login/Index")
+            });
+
             app.SetDefaultSignInAsAuthenticationType(DefaultAuthenticationTypes.ExternalCookie);
 
             app.UseCookieAuthentication(new CookieAuthenticationOptions
             {
-                AuthenticationType = DefaultAuthenticationTypes.ExternalCookie
+                AuthenticationType = DefaultAuthenticationTypes.ExternalCookie,
+                AuthenticationMode = AuthenticationMode.Passive,
+                CookieName = ".AspNet.ExternalCookie",
+                CookiePath = "/",
+                CookieHttpOnly = true,
+                CookieSecure = CookieSecureOption.Always,
+                CookieSameSite = SameSiteMode.Lax,
+                ExpireTimeSpan = TimeSpan.FromMinutes(5),
+                SlidingExpiration = false
             });
 
             string clientId = (ConfigurationManager.AppSettings["GoogleClientId"] ?? "").Trim();

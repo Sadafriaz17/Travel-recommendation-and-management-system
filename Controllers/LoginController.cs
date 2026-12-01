@@ -23,7 +23,7 @@ namespace TourwebsiteFYP.Controllers
             if (string.IsNullOrWhiteSpace(Email) || string.IsNullOrWhiteSpace(Password))
             {
                 TempData["LoginError"] = "Email and password are required.";
-                return RedirectToAction("Index");
+                return RedirectToAction("Index", new { returnUrl = SafeReturnUrl(ReturnUrl) });
             }
 
             var user = _context.Users.FirstOrDefault(u => u.Email.ToLower() == Email.Trim().ToLower());
@@ -33,32 +33,31 @@ namespace TourwebsiteFYP.Controllers
             if (user != null && string.IsNullOrEmpty(user.PasswordHash))
             {
                 TempData["LoginError"] = "This account uses Google Sign-In - please use the \"Continue with Google\" button instead.";
-                return RedirectToAction("Index");
+                return RedirectToAction("Index", new { returnUrl = SafeReturnUrl(ReturnUrl) });
             }
 
             if (user == null || !PasswordHelper.VerifyPassword(Password, user.PasswordHash))
             {
                 TempData["LoginError"] = "Invalid email or password.";
-                return RedirectToAction("Index");
+                return RedirectToAction("Index", new { returnUrl = SafeReturnUrl(ReturnUrl) });
             }
 
-            // Establish the session (same three keys used throughout the app).
+            // Preserve the session keys used by existing controllers and views.
             Session["UserId"]     = user.UserId;
             Session["UserName"]   = user.FullName;
             Session["UserTypeId"] = user.UserTypeId;
 
-            // For vendors: also persist their VendorId so every controller
-            // can filter products without a fragile name-match lookup.
+            int? vendorId = null;
             if (user.UserTypeId == 3 && !string.IsNullOrWhiteSpace(user.FullName))
             {
                 var vendor = _context.Vendors
                                  .FirstOrDefault(v => v.VendorName.Contains(user.FullName));
-                Session["VendorId"] = vendor?.VendorId; // null if no vendor record yet
+                vendorId = vendor?.VendorId;
             }
-            else
-            {
-                Session["VendorId"] = null;
-            }
+            Session["VendorId"] = vendorId;
+
+            AuthSessionHelper.SignIn(HttpContext, user.UserId, user.FullName,
+                                     user.UserTypeId, vendorId, RememberMe);
 
             if (RememberMe && !string.IsNullOrWhiteSpace(user.Email))
             {
@@ -75,6 +74,11 @@ namespace TourwebsiteFYP.Controllers
 
             // Route to the role-specific dashboard instead of the public Home page.
             return RedirectToAction("Index", "DashboardRouter", new { area = "AdminArea" });
+        }
+
+        private string SafeReturnUrl(string returnUrl)
+        {
+            return !string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl) ? returnUrl : null;
         }
 
         protected override void Dispose(bool disposing)

@@ -47,8 +47,10 @@ namespace TourwebsiteFYP.Areas.AdminArea.Controllers
             else if (cleanTitle.Length > BlogSafetyHelper.MaxTitleLength)
                 ModelState.AddModelError("Title", "Title cannot exceed 200 characters.");
 
-            if (string.IsNullOrEmpty(cleanContent))
+            if (!BlogSafetyHelper.HasVisibleContent(cleanContent))
                 ModelState.AddModelError("Content", "Content is required.");
+            else if (cleanContent.Length > BlogSafetyHelper.MaxContentLength)
+                ModelState.AddModelError("Content", "Content is too long.");
 
             if (img != null && img.ContentLength > 0)
             {
@@ -113,8 +115,10 @@ namespace TourwebsiteFYP.Areas.AdminArea.Controllers
             else if (cleanTitle.Length > BlogSafetyHelper.MaxTitleLength)
                 ModelState.AddModelError("Title", "Title cannot exceed 200 characters.");
 
-            if (string.IsNullOrEmpty(cleanContent))
+            if (!BlogSafetyHelper.HasVisibleContent(cleanContent))
                 ModelState.AddModelError("Content", "Content is required.");
+            else if (cleanContent.Length > BlogSafetyHelper.MaxContentLength)
+                ModelState.AddModelError("Content", "Content is too long.");
 
             if (img != null && img.ContentLength > 0)
             {

@@ -1,5 +1,6 @@
 ﻿using System.Web;
 using System.Web.Mvc;
+using TourwebsiteFYP.Filter;
 
 namespace TourwebsiteFYP
 {
@@ -7,6 +8,7 @@ namespace TourwebsiteFYP
     {
         public static void RegisterGlobalFilters(GlobalFilterCollection filters)
         {
+            filters.Add(new OwinSessionHydrationFilter());
             filters.Add(new HandleErrorAttribute());
         }
     }

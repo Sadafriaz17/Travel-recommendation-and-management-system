@@ -3,7 +3,7 @@
     ViewBag.Title = Model.Title;
     ViewBag.ActivePage = "Blog";
 
-    var img = !string.IsNullOrEmpty(Model.FeaturedImage) ? Model.FeaturedImage : "/images/background.jpg";
+    var img = !string.IsNullOrEmpty(Model.FeaturedImage) ? Model.FeaturedImage : "/Images/background.webp";
     var date = Model.CreatedDate?.ToString("MMMM dd, yyyy") ?? "";
     var author = Model.User?.FullName ?? "NEXVOY Editor";
     var initial = author.Substring(0, 1).ToUpper();
@@ -259,7 +259,7 @@
     <div class="container">
         <article class="blog-content-card">
             <div class="blog-content-body">
-                @Html.Raw(Model.Content?.Replace("\n", "<br/>") ?? "<p>No content available for this article.</p>")
+                @Html.Raw(TourwebsiteFYP.Helpers.BlogSafetyHelper.SanitizeHtml(Model.Content).Replace("\n", "<br/>"))
             </div>
 
             <!-- Author Box -->

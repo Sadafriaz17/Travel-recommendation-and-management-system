@@ -31,7 +31,7 @@
     {
         foreach (var post in Model)
         {
-            var img = !string.IsNullOrEmpty(post.FeaturedImage) ? post.FeaturedImage : "/images/default-blog.jpg";
+            var img = !string.IsNullOrEmpty(post.FeaturedImage) ? post.FeaturedImage : "/Images/background.webp";
             var date = post.CreatedDate?.ToString("MMM dd, yyyy") ?? "";
             var author = post.User != null ? post.User.FullName : "Admin";
             var rawContent = post.Content ?? "";
@@ -66,7 +66,7 @@
                              loading="lazy"
                              decoding="async"
                              width="260" height="170"
-                             onerror="this.onerror=null;this.src='/images/default-blog.jpg';this.classList.remove('nexvoy-image-loading');" />
+                              onerror="this.onerror=null;this.src='/Images/background.webp';this.classList.remove('nexvoy-image-loading');" />
                     </picture>
                 </div>
                 <div class="blog-body">

@@ -562,13 +562,10 @@
                 <li><i class="fas fa-check-circle"></i> Learns from your preferences over time</li>
                 <li><i class="fas fa-check-circle"></i> Syncs directly with marketplace bookings</li>
             </ul>
-            <a href="@Url.Action("Index", "Package")" class="btn-primary">Plan a Trip</a>
+            <a href="@Url.Action("Index", "TourPlanner")" class="btn-primary">Plan a Trip</a>
         </div>
         <div class="svc-featured-visual">
-            <picture>
-                <source srcset="@Url.Content("~/Images/login.webp")" type="image/webp" />
-                <img src="@Url.Content("~/Images/login.jpg")" alt="AI Trip Planner" loading="lazy" width="560" height="420" decoding="async" />
-            </picture>
+            <img src="@Url.Content("~/Images/login.webp")" alt="AI Trip Planner" loading="lazy" width="560" height="420" decoding="async" />
         </div>
     </div>
 
@@ -584,9 +581,9 @@
 
         <div class="svc-card">
             <div class="svc-card-icon"><i class="fas fa-comment-dots"></i></div>
-            <h3>Trip Advisor</h3>
-            <p>Get tailored recommendations and answers to your travel questions, drawn from real traveller experiences and destination data.</p>
-            <a href="@Url.Action("Index", "TripAdvisor")" class="svc-card-tag">Ask Trip Advisor <i class="fas fa-arrow-right"></i></a>
+            <h3>Travel Advice</h3>
+            <p>Contact our team with travel questions and requests for trip-planning guidance.</p>
+            <a href="@Url.Action("Contact", "Home")" class="svc-card-tag">Ask Our Team <i class="fas fa-arrow-right"></i></a>
         </div>
 
         <div class="svc-card">
@@ -600,7 +597,7 @@
             <div class="svc-card-icon"><i class="fas fa-users"></i></div>
             <h3>Group &amp; Corporate Travel</h3>
             <p>Custom quotes and dedicated account management for group trips and corporate travel programmes, handled by our human travel experts.</p>
-            <a href="@Url.Action("Index", "Services")" class="svc-card-tag">Request a Quote <i class="fas fa-arrow-right"></i></a>
+            <a href="@Url.Action("Contact", "Home")" class="svc-card-tag">Request a Quote <i class="fas fa-arrow-right"></i></a>
         </div>
 
         <div class="svc-card">
@@ -614,7 +611,7 @@
             <div class="svc-card-icon"><i class="fas fa-headset"></i></div>
             <h3>Priority Support</h3>
             <p>Direct access to our travel experts for anything your AI plan can't cover - booking changes, emergencies, or last-minute questions.</p>
-            <a href="@Url.Action("Index", "Services")" class="svc-card-tag">Contact Support <i class="fas fa-arrow-right"></i></a>
+            <a href="@Url.Action("Contact", "Home")" class="svc-card-tag">Contact Support <i class="fas fa-arrow-right"></i></a>
         </div>
 
     </div>
@@ -656,59 +653,8 @@
     </div>
 </div>
 
-<!-- PRICING -->
-<div class="container section-padding">
-    <div class="section-header">
-        <div class="section-header-left">
-            <span class="sub-label">Plans</span>
-            <h2>Choose Your Plan</h2>
-        </div>
-      
-    </div>
-
-    <div class="svc-pricing-grid">
-
-        <div class="svc-price-card">
-            <h3>Explorer</h3>
-            <p class="svc-price-desc">For casual, occasional travellers</p>
-            <div class="svc-price-value">Free<span> / forever</span></div>
-            <ul>
-                <li><i class="fas fa-check-circle"></i> AI Trip Planner (3 itineraries/month)</li>
-                <li><i class="fas fa-check-circle"></i> Marketplace browsing &amp; booking</li>
-                <li><i class="fas fa-check-circle"></i> Basic packing lists</li>
-                <li><i class="fas fa-check-circle"></i> Community trip advice</li>
-            </ul>
-            <a href="@Url.Action("Index", "Signup")" class="svc-price-btn">Get Started</a>
-        </div>
-
-        <div class="svc-price-card featured">
-            <div class="svc-price-featured-tag">Most Popular</div>
-            <h3>Voyager</h3>
-            <p class="svc-price-desc">For frequent, serious travellers</p>
-            <div class="svc-price-value">$9<span> / month</span></div>
-            <ul>
-                <li><i class="fas fa-check-circle"></i> Unlimited AI itineraries</li>
-                <li><i class="fas fa-check-circle"></i> Priority marketplace deals</li>
-                <li><i class="fas fa-check-circle"></i> Personalised Trip Advisor</li>
-                <li><i class="fas fa-check-circle"></i> Smart adaptive packing lists</li>
-            </ul>
-            <a href="@Url.Action("Index", "Signup")" class="svc-price-btn">Start Free Trial</a>
-        </div>
-
-        <div class="svc-price-card">
-            <h3>Enterprise</h3>
-            <p class="svc-price-desc">For groups &amp; organisations</p>
-            <div class="svc-price-value">Custom</div>
-            <ul>
-                <li><i class="fas fa-check-circle"></i> Group &amp; corporate travel management</li>
-                <li><i class="fas fa-check-circle"></i> Dedicated account manager</li>
-                <li><i class="fas fa-check-circle"></i> Custom vendor agreements</li>
-                <li><i class="fas fa-check-circle"></i> Priority 24/7 support</li>
-            </ul>
-            <a href="@Url.Action("Index", "Services")" class="svc-price-btn">Contact Sales</a>
-        </div>
-
-    </div>
+<div class="container section-padding" aria-live="polite">
+    <p>Subscription plans are not currently available. <a href="@Url.Action("Contact", "Home")">Contact us</a> for assistance.</p>
 </div>
 
 <!-- CTA -->
@@ -717,8 +663,8 @@
         <h2>Ready to Plan Your Next Trip?</h2>
         <p>Let our AI and travel experts build an itinerary that's made for you - start planning in under a minute.</p>
         <div class="svc-cta-actions">
-            <a href="@Url.Action("Index", "Package")" class="svc-cta-btn-light">Start Planning</a>
-            <a href="@Url.Action("Index", "Services")" class="svc-cta-btn-outline">Contact Us</a>
+            <a href="@Url.Action("Index", "TourPlanner")" class="svc-cta-btn-light">Start Planning</a>
+            <a href="@Url.Action("Contact", "Home")" class="svc-cta-btn-outline">Contact Us</a>
         </div>
     </div>
 </div>

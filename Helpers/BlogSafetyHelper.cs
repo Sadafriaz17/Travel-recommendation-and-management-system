@@ -14,7 +14,7 @@ namespace TourwebsiteFYP.Helpers
 
         private static readonly string[] AllowedExtensions = { ".jpg", ".jpeg", ".png", ".webp" };
         private static readonly string[] AllowedContentTypes = { "image/jpeg", "image/pjpeg", "image/png", "image/webp" };
-        private static readonly string[] AllowedTags = { "p", "br", "h1", "h2", "h3", "h4", "h5", "h6", "strong", "b", "em", "i", "u", "s", "ul", "ol", "li", "blockquote", "pre", "code", "a", "img" };
+        private static readonly string[] AllowedTags = { "p", "div", "br", "h1", "h2", "h3", "h4", "h5", "h6", "strong", "b", "em", "i", "u", "s", "ul", "ol", "li", "blockquote", "pre", "code", "a", "img" };
 
         /// <summary>
         /// Cleans blog HTML content to prevent XSS while preserving safe formatting tags.
@@ -25,6 +25,8 @@ namespace TourwebsiteFYP.Helpers
                 return string.Empty;
 
             string cleaned = input;
+
+            cleaned = Regex.Replace(cleaned, @"<!--[\s\S]*?-->|<![^>]*>", string.Empty, RegexOptions.IgnoreCase);
 
             // Remove dangerous paired tags along with their inner content
             cleaned = Regex.Replace(cleaned, @"<\s*(script|style|iframe|object|embed|form|svg|math)[^>]*>[\s\S]*?<\s*/\s*\1\s*>", string.Empty, RegexOptions.IgnoreCase);
@@ -63,11 +65,42 @@ namespace TourwebsiteFYP.Helpers
                     return "<img src=\"" + HttpUtility.HtmlAttributeEncode(src) + "\" alt=\"" + HttpUtility.HtmlAttributeEncode(alt) + "\" style=\"max-width:100%;height:auto;border-radius:8px;\" />";
                 }
 
-                // Strip all attributes from other safe tags (removes onclick, onerror, style, etc.)
-                return "<" + tag + ">";
+                string alignment = ExtractTextAlignment(attrs);
+                return string.IsNullOrEmpty(alignment)
+                    ? "<" + tag + ">"
+                    : "<" + tag + " style=\"text-align:" + alignment + "\">";
             }, RegexOptions.IgnoreCase);
 
             return cleaned.Trim();
+        }
+
+        public static bool HasVisibleContent(string html)
+        {
+            if (string.IsNullOrWhiteSpace(html))
+                return false;
+
+            string text = Regex.Replace(html, @"<[^>]*>", " ");
+            text = HttpUtility.HtmlDecode(text);
+            return !string.IsNullOrWhiteSpace(text) || Regex.IsMatch(html, @"<img\b", RegexOptions.IgnoreCase);
+        }
+
+        public static string GetPlainText(string html)
+        {
+            string safeHtml = SanitizeHtml(html);
+            string text = Regex.Replace(safeHtml, @"<[^>]*>", " ");
+            text = HttpUtility.HtmlDecode(text);
+            return Regex.Replace(text, @"\s+", " ").Trim();
+        }
+
+        private static string ExtractTextAlignment(string attrs)
+        {
+            var style = Regex.Match(attrs ?? string.Empty, @"\bstyle\s*=\s*(?:""([^""]*)""|'([^']*)')", RegexOptions.IgnoreCase);
+            if (!style.Success)
+                return null;
+
+            string value = style.Groups[1].Success ? style.Groups[1].Value : style.Groups[2].Value;
+            var alignment = Regex.Match(value, @"(?:^|;)\s*text-align\s*:\s*(left|right|center|justify)\s*(?:;|$)", RegexOptions.IgnoreCase);
+            return alignment.Success ? alignment.Groups[1].Value.ToLowerInvariant() : null;
         }
 
         private static string ExtractSafeUrl(string attrs, string attrName)
@@ -82,7 +115,8 @@ namespace TourwebsiteFYP.Helpers
             if (string.IsNullOrEmpty(raw)) return null;
 
             string lower = Regex.Replace(raw, @"\s+", "").ToLowerInvariant();
-            if (lower.StartsWith("http://") || lower.StartsWith("https://") || lower.StartsWith("/"))
+            if (lower.StartsWith("http://") || lower.StartsWith("https://") || lower.StartsWith("mailto:") ||
+                (lower.StartsWith("/") && !lower.StartsWith("//")))
             {
                 return raw;
             }

@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using System.Web;
 using System.Web.Mvc;
 using TourwebsiteFYP.DB_data_models;
+using TourwebsiteFYP.Helpers;
 
 namespace TourwebsiteFYP.Controllers
 {
@@ -136,15 +137,16 @@ namespace TourwebsiteFYP.Controllers
             Session["UserName"] = user.FullName;
             Session["UserTypeId"] = user.UserTypeId;
 
+            int? vendorId = null;
             if (user.UserTypeId == 3)
             {
                 var vendor = _context.Vendors.FirstOrDefault(v => v.VendorName.Contains(user.FullName));
-                Session["VendorId"] = vendor?.VendorId;
+                vendorId = vendor?.VendorId;
             }
-            else
-            {
-                Session["VendorId"] = null;
-            }
+            Session["VendorId"] = vendorId;
+
+            AuthSessionHelper.SignIn(HttpContext, user.UserId, user.FullName,
+                                     user.UserTypeId, vendorId, false);
 
             AuthManager.SignOut(DefaultAuthenticationTypes.ExternalCookie);
 

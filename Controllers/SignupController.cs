@@ -67,6 +67,10 @@ namespace TourwebsiteFYP.Controllers
             Session["UserId"] = newUser.UserId;
             Session["UserName"] = newUser.FullName;
             Session["UserTypeId"] = newUser.UserTypeId;
+            Session["VendorId"] = null;
+
+            AuthSessionHelper.SignIn(HttpContext, newUser.UserId, newUser.FullName,
+                                     newUser.UserTypeId, null, false);
 
             return RedirectToAction("Index", "Home");
         }

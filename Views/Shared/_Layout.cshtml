@@ -395,6 +395,26 @@
                     color: #111;
                 }
 
+        .user-dropdown form { margin: 0; }
+        .user-dropdown form button {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            padding: 0.65rem 0.8rem;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: #1a1a1a;
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 500;
+            text-align: left;
+            cursor: pointer;
+        }
+        .user-dropdown form button i { width: 16px; color: #6b7280; font-size: 0.85rem; }
+        .user-dropdown form button:hover { background: #f3f4f6; color: #111; }
+
         .hero-wrapper {
             position: relative;
             width: 100%;
@@ -1481,9 +1501,12 @@
                             <a href="@Url.Action("Index", "AdminDashboard", new { area = "AdminArea" })">
                                 <i class="fas fa-gauge"></i> Dashboard
                             </a>
-                            <a href="@Url.Action("Index", "Logout")">
-                                <i class="fas fa-right-from-bracket"></i> Logout
-                            </a>
+                            <form action="@Url.Action("Index", "Logout")" method="post">
+                                @Html.AntiForgeryToken()
+                                <button type="submit">
+                                    <i class="fas fa-right-from-bracket"></i> Logout
+                                </button>
+                            </form>
                         </div>
                     </div>
                 }
@@ -1511,10 +1534,8 @@
                 <div class="footer-col">
                     <h5>About</h5>
                     <ul>
-                        <li><a href="#">About Us</a></li>
-                        <li><a href="#">Careers</a></li>
-                        <li><a href="#">Partners</a></li>
-                        <li><a href="#">Blog</a></li>
+                        <li><a href="@Url.Action("About", "Home")">About Us</a></li>
+                        <li><a href="@Url.Action("Index", "Blog")">Blog</a></li>
                     </ul>
                 </div>
                 <div class="footer-col">
@@ -1533,17 +1554,12 @@
                 </div>
                 <div class="footer-col newsletter-wrap">
                     <h5>Newsletter</h5>
-                    <p>Subscribe to get exclusive travel deals and updates.</p>
+                    <p>Request travel news and updates by email.</p>
                     <div class="newsletter-form">
-                        <input type="email" id="footerNewsletterEmail" name="newsletterEmail" placeholder="Your email address" aria-label="Newsletter email address" autocomplete="email" />
-                        <button type="button">Send</button>
+                        <input type="email" id="footerNewsletterEmail" name="newsletterEmail" placeholder="Your email address" aria-label="Newsletter email address" autocomplete="email" required />
+                        <button type="button" onclick="subscribeNewsletter()">Send</button>
                     </div>
-                    <div class="footer-socials">
-                        <a href="#"><i class="fab fa-facebook-f"></i></a>
-                        <a href="#"><i class="fab fa-instagram"></i></a>
-                        <a href="#"><i class="fab fa-twitter"></i></a>
-                        <a href="#"><i class="fab fa-youtube"></i></a>
-                    </div>
+                    <p id="newsletterFeedback" role="status" aria-live="polite"></p>
                 </div>
             </div>
             <div class="footer-bottom">
@@ -1553,6 +1569,17 @@
     </footer>
 
     <script>
+        function subscribeNewsletter() {
+            var input = document.getElementById('footerNewsletterEmail');
+            var feedback = document.getElementById('newsletterFeedback');
+            if (!input || !input.reportValidity()) return;
+
+            var subject = encodeURIComponent('Newsletter subscription request');
+            var body = encodeURIComponent('Please add this email address to the NEXVOY newsletter: ' + input.value.trim());
+            feedback.textContent = 'Your email app should open to send the request. This site does not store newsletter subscriptions.';
+            window.location.href = 'mailto:sadafriaz483@gmail.com?subject=' + subject + '&body=' + body;
+        }
+
         function updateNavCartCount(count) {
             var badge = document.getElementById('navCartCount');
             if (badge) {

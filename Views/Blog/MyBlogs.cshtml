@@ -78,17 +78,6 @@
             font-size: 0.82rem;
             color: #6b7280;
         }
-        .status-badge {
-            display: inline-flex;
-            align-items: center;
-            padding: 0.25rem 0.7rem;
-            border-radius: 50px;
-            font-size: 0.75rem;
-            font-weight: 600;
-        }
-        .status-published { background: #ecfdf5; color: #059669; }
-        .status-hidden { background: #fef2f2; color: #dc2626; }
-
         .myblog-actions {
             display: flex;
             align-items: center;
@@ -190,16 +179,15 @@
         <div class="myblogs-list">
             @foreach (var item in Model)
             {
-                var img = !string.IsNullOrEmpty(item.FeaturedImage) ? item.FeaturedImage : "/images/default-blog.jpg";
+                var img = !string.IsNullOrEmpty(item.FeaturedImage) ? item.FeaturedImage : "/Images/background.webp";
                 var date = item.CreatedDate?.ToString("MMM dd, yyyy") ?? "-";
 
                 <div class="myblog-item">
-                    <img src="@img" alt="@item.Title" class="myblog-thumb nexvoy-image-loading" loading="lazy" decoding="async" width="140" height="95" onerror="this.onerror=null;this.src='/images/default-blog.jpg';this.classList.remove('nexvoy-image-loading');" />
+                    <img src="@img" alt="@item.Title" class="myblog-thumb nexvoy-image-loading" loading="lazy" decoding="async" width="140" height="95" onerror="this.onerror=null;this.src='/Images/background.webp';this.classList.remove('nexvoy-image-loading');" />
                     <div class="myblog-info">
                         <div class="myblog-title">@item.Title</div>
                         <div class="myblog-meta">
                             <span><i class="fas fa-calendar-alt"></i> @date</span>
-                            <span class="status-badge status-published">Published</span>
                         </div>
                     </div>
                     <div class="myblog-actions">

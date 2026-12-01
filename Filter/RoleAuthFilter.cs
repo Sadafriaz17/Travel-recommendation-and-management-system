@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Web;
 using System.Web.Mvc;
+using TourwebsiteFYP.Helpers;
 
 namespace TourwebsiteFYP.Filter
 {
@@ -27,10 +28,11 @@ namespace TourwebsiteFYP.Filter
 
         public override void OnActionExecuting(ActionExecutingContext filterContext)
         {
+            bool isAuthenticated = AuthSessionHelper.RestoreSession(filterContext.HttpContext);
             var session = filterContext.HttpContext?.Session;
 
             // Not logged in  handled by SessionAuthFilter; redirect to login.
-            if (session == null || session["UserId"] == null)
+            if (!isAuthenticated || session == null || session["UserId"] == null)
             {
                 filterContext.Result = new RedirectResult("/Login/Index");
                 return;

@@ -739,8 +739,7 @@ iframe {
         font-size: 16px;
     }
 
-    /* --- PACKAGE detail / destination detail: image gallery --- */
-    .pkg-gallery,
+    /* --- DESTINATION detail: image gallery --- */
     .dest-gallery {
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
@@ -749,7 +748,6 @@ iframe {
         gap: 0.75rem;
     }
 
-    .pkg-gallery img,
     .dest-gallery img {
         flex-shrink: 0;
         scroll-snap-align: start;
@@ -1010,32 +1008,9 @@ iframe {
 }
 
 /* =====================================================================
-   PACKAGE DETAILS PAGE — pkg-gallery (3-col), pkg-detail-grid (2fr 1fr)
+   PACKAGE DETAILS PAGE — pkg-detail-grid (2fr 1fr)
    ===================================================================== */
 @media (max-width: 768px) {
-    /* Gallery: collapse to single scrollable row */
-    .pkg-gallery {
-        display: flex;
-        flex-direction: column;
-        height: auto;
-        gap: 0.5rem;
-        margin-top: 1.25rem;
-        margin-bottom: 1.5rem;
-    }
-
-    .pkg-gallery-center {
-        grid-row: unset;
-        height: 240px;
-    }
-
-    .pkg-gallery-item {
-        height: 160px;
-    }
-
-    .pkg-gallery-center ~ .pkg-gallery-item {
-        display: none; /* hide side thumbnails on mobile to save space */
-    }
-
     /* Main content + sidebar: stack */
     .pkg-detail-grid {
         grid-template-columns: 1fr;

@@ -526,6 +526,16 @@
             .dd-item:last-child { border-bottom: none; }
             .dd-item:hover { background: var(--bg-hover); color: var(--text-dark); }
 
+        .hdr-dropdown-menu form { margin: 0; }
+        .hdr-dropdown-menu button.dd-item {
+            width: 100%;
+            background: transparent;
+            border: 0;
+            font-family: inherit;
+            text-align: left;
+            cursor: pointer;
+        }
+
         .dd-icon {
             width: 30px;
             height: 30px;
@@ -1642,9 +1652,12 @@
                         <a href="@Url.Action("Index","Home", new { area = "" })" class="dd-item">
                             <div class="dd-icon"><i class="bi bi-house"></i></div> Website
                         </a>
-                        <a href="@Url.Action("Index","Logout", new { area = "" })" class="dd-item" style="color:var(--danger)">
+                        <form action="@Url.Action("Index", "Logout", new { area = "" })" method="post">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="dd-item" style="color:var(--danger)">
                             <div class="dd-icon" style="color:var(--danger)"><i class="bi bi-box-arrow-right"></i></div> Sign out
-                        </a>
+                            </button>
+                        </form>
                     </div>
                 </div>
             </div>

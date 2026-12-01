@@ -40,6 +40,9 @@
         resolvedImageUrls.Add(Url.Content("~/images/no-image.jpg"));
     }
 
+    var visibleImageUrls = resolvedImageUrls.Take(5).ToList();
+    var remainingImageCount = Math.Max(0, resolvedImageUrls.Count - 5);
+
     // Safe JS array literal of all gallery image URLs
     var galleryImagesJs = string.Join(",", resolvedImageUrls.Select(u => "\"" + HttpUtility.JavaScriptStringEncode(u) + "\""));
 
@@ -132,12 +135,7 @@
             grid-row: 1 / 3;
         }
 
-        /* Desktop: show only first 5 tiles (original design preserved) */
-        .pkg-gallery-item:nth-child(n+6) {
-            display: none;
-        }
-
-        /* View All overlay on the last gallery tile */
+        /* Remaining-image overlay on tile five */
         .pkg-gallery-viewall-btn {
             position: absolute;
             inset: 0;
@@ -158,13 +156,9 @@
                 background: rgba(0,0,0,0.7);
             }
 
-            .pkg-gallery-viewall-btn i {
-                font-size: 1.3rem;
-            }
-
             .pkg-gallery-viewall-btn span {
-                font-size: 0.85rem;
-                font-weight: 600;
+                font-size: clamp(1.8rem, 3.2vw, 2.8rem);
+                font-weight: 700;
             }
 
         /*  DESCRIPTION  */
@@ -516,16 +510,18 @@
 
         .lightbox-content {
             position: relative;
-            max-width: 1100px;
-            width: 100%;
+            width: min(100%, 1100px, 142.22vh);
+            aspect-ratio: 16 / 9;
             display: flex;
             align-items: center;
             justify-content: center;
         }
 
             .lightbox-content img {
-                max-width: 100%;
-                max-height: 80vh;
+                width: 100%;
+                height: 100%;
+                max-width: none;
+                max-height: none;
                 border-radius: 12px;
                 object-fit: contain;
                 display: block;
@@ -674,17 +670,6 @@
         }
 
         @@media (max-width: 768px) {
-            .pkg-gallery {
-                grid-template-columns: 1fr 1fr;
-                grid-template-rows: repeat(3, 140px);
-                height: auto;
-            }
-
-            .pkg-gallery-center {
-                grid-column: 1 / 3;
-                grid-row: 1 / 2;
-            }
-
             .included-grid {
                 grid-template-columns: 1fr;
             }
@@ -694,27 +679,20 @@
             }
         }
 
-        /* Mobile (max-width: 767px): show all package images */
-        @@media (max-width: 767px) {
-            .pkg-gallery-item:nth-child(n+6) {
-                display: block;
-            }
-
+        @@media (max-width: 600px) {
             .pkg-gallery {
-                grid-template-columns: repeat(2, 1fr);
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                grid-template-rows: 200px 130px 130px;
                 gap: 0.75rem;
                 height: auto;
             }
 
-            .pkg-gallery-item {
-                height: 140px;
-            }
-
-            .pkg-gallery-item.pkg-gallery-center {
-                grid-column: 1 / 3;
-                grid-row: auto;
-                height: 200px;
-            }
+            .pkg-gallery-center { grid-column: 1 / -1; grid-row: 1; }
+            .pkg-gallery-item:nth-child(1) { grid-column: 1; grid-row: 2; }
+            .pkg-gallery-item:nth-child(2) { grid-column: 2; grid-row: 2; }
+            .pkg-gallery-item:nth-child(4) { grid-column: 1; grid-row: 3; }
+            .pkg-gallery-item:nth-child(5) { grid-column: 2; grid-row: 3; }
+            .pkg-gallery-item { min-width: 0; height: 100%; }
         }
 
         /*  REVIEWS  */
@@ -790,21 +768,20 @@
 
     <!-- GALLERY -->
     <div class="pkg-gallery">
-        @for (int i = 0; i < resolvedImageUrls.Count; i++)
+        @for (int i = 0; i < visibleImageUrls.Count; i++)
         {
-            string imgUrl = resolvedImageUrls[i];
-            bool isLastTile = (i == resolvedImageUrls.Count - 1);
+            string imgUrl = visibleImageUrls[i];
+            bool hasMoreImages = i == 4 && remainingImageCount > 0;
             string cssClass = i == 2 ? "pkg-gallery-item pkg-gallery-center" : "pkg-gallery-item";
 
             <div class="@cssClass" onclick="openLightbox(@i)">
                 <img src="@imgUrl" alt="@Model.PackageName" class="nexvoy-image-loading"
                      @(i == 0 ? "fetchpriority=\"high\" loading=\"eager\"" : "loading=\"lazy\" decoding=\"async\"")
                      onerror="this.onerror=null;this.src='@Url.Content("~/images/no-image.jpg")';this.classList.remove('nexvoy-image-loading');" />
-                @if (isLastTile && resolvedImageUrls.Count > 1)
+                @if (hasMoreImages)
                 {
-                    <button type="button" class="pkg-gallery-viewall-btn" onclick="event.stopPropagation(); openViewAllModal();">
-                        <i class="fas fa-images"></i>
-                        <span>View all @resolvedImageUrls.Count photos</span>
+                    <button type="button" class="pkg-gallery-viewall-btn" aria-label="Open photo 5 of @resolvedImageUrls.Count" onclick="event.stopPropagation(); openLightbox(4);">
+                        <span>+@remainingImageCount</span>
                     </button>
                 }
             </div>

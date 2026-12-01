@@ -482,7 +482,7 @@
             <a href="#conMain" class="hero-btn hero-btn-primary" onclick="document.getElementById('conMain').scrollIntoView({behavior:'smooth'});return false;">
                 Send a Message
             </a>
-            <a href="mailto:hello@pearlnex.com" class="hero-btn hero-btn-ghost">
+            <a href="mailto:sadafriaz483@gmail.com" class="hero-btn hero-btn-ghost">
                 <i class="fas fa-envelope"></i> Email Us
             </a>
         </div>
@@ -502,11 +502,11 @@
             <h2>Let's Plan Your Next Adventure</h2>
             <p>Whether you have a specific destination in mind or just a dream, our travel experts and AI tools are here to turn it into reality.</p>
 
-            <a href="mailto:hello@pearlnex.com" class="con-detail-card">
+            <a href="mailto:sadafriaz483@gmail.com" class="con-detail-card">
                 <div class="con-detail-icon"><i class="fas fa-envelope"></i></div>
                 <div class="con-detail-text">
                     <strong>Email Us</strong>
-                    <span>hello@pearlnex.com</span>
+                    <span>sadafriaz483@gmail.com</span>
                 </div>
             </a>
 
@@ -553,8 +553,8 @@
             <!-- Success state -->
             <div class="con-success" id="conSuccess">
                 <div class="con-success-icon"><i class="fas fa-check" style="color:#16a34a;"></i></div>
-                <div class="con-success-title">Message Sent!</div>
-                <p class="con-success-sub">Thanks for reaching out. Our team will get back to you within 2 hours. Keep an eye on your inbox!</p>
+                <div class="con-success-title">Continue in your email app</div>
+                <p class="con-success-sub">Your email app should open with your message addressed to sadafriaz483@gmail.com. Send it there to contact the team.</p>
                 <button type="button" class="con-success-btn" onclick="resetForm()">Send Another</button>
             </div>
 
@@ -674,16 +674,24 @@
 
         function handleSubmit(e) {
             e.preventDefault();
-            const btn = document.getElementById('conSubmitBtn');
-            btn.textContent = 'Sending';
-            btn.disabled = true;
-            btn.style.opacity = '0.7';
+            const form = document.getElementById('conForm');
+            if (!form.reportValidity()) return;
 
-            // Simulate async send - replace with real $.ajax / fetch to your controller
-            setTimeout(() => {
-                document.getElementById('conForm').style.display = 'none';
-                document.getElementById('conSuccess').style.display = 'flex';
-            }, 1200);
+            const values = new FormData(form);
+            const fullName = [values.get('firstName'), values.get('lastName')].filter(Boolean).join(' ');
+            const topic = document.getElementById('con-topic-input').value || 'General Inquiry';
+            const body = [
+                'Name: ' + fullName,
+                'Email: ' + values.get('email'),
+                'Phone: ' + (values.get('phone') || 'Not provided'),
+                'Topic: ' + topic,
+                '',
+                values.get('message')
+            ].join('\n');
+
+            window.location.href = 'mailto:sadafriaz483@gmail.com?subject=' + encodeURIComponent(values.get('subject')) + '&body=' + encodeURIComponent(body);
+            form.style.display = 'none';
+            document.getElementById('conSuccess').style.display = 'flex';
         }
 
         function resetForm() {

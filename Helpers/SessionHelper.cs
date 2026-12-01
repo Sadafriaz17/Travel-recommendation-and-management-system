@@ -1,4 +1,8 @@
+using System.Security.Claims;
 using System.Web;
+using Microsoft.AspNet.Identity;
+using Microsoft.Owin;
+using Microsoft.Owin.Security;
 
 namespace TourwebsiteFYP.Helpers
 {
@@ -56,6 +60,84 @@ namespace TourwebsiteFYP.Helpers
             if (value == null) return 0;
             int.TryParse(value.ToString(), out number);
             return number;
+        }
+    }
+
+    public static class AuthSessionHelper
+    {
+        public const string UserTypeIdClaim = "urn:nexvoy:user_type_id";
+        public const string VendorIdClaim = "urn:nexvoy:vendor_id";
+
+        public static void SignIn(HttpContextBase context, int userId, string userName,
+                                  int userTypeId, int? vendorId, bool isPersistent)
+        {
+            var identity = new ClaimsIdentity(DefaultAuthenticationTypes.ApplicationCookie,
+                                              ClaimTypes.Name, ClaimTypes.Role);
+            identity.AddClaim(new Claim(ClaimTypes.NameIdentifier, userId.ToString()));
+            identity.AddClaim(new Claim(ClaimTypes.Name, userName ?? string.Empty));
+            identity.AddClaim(new Claim(ClaimTypes.Role, userTypeId.ToString()));
+            identity.AddClaim(new Claim(UserTypeIdClaim, userTypeId.ToString()));
+
+            if (vendorId.HasValue)
+            {
+                identity.AddClaim(new Claim(VendorIdClaim, vendorId.Value.ToString()));
+            }
+
+            context.GetOwinContext().Authentication.SignIn(
+                new AuthenticationProperties { IsPersistent = isPersistent, AllowRefresh = true },
+                identity);
+        }
+
+        public static bool RestoreSession(HttpContextBase context)
+        {
+            if (context?.Session == null)
+            {
+                return false;
+            }
+
+            var identity = context.GetOwinContext().Authentication.User?.Identity as ClaimsIdentity;
+            if (identity == null || !identity.IsAuthenticated
+                || identity.AuthenticationType != DefaultAuthenticationTypes.ApplicationCookie)
+            {
+                ClearAuthenticationSession(context.Session);
+                return false;
+            }
+
+            int userId;
+            int userTypeId;
+            if (!int.TryParse(identity.FindFirst(ClaimTypes.NameIdentifier)?.Value, out userId)
+                || !int.TryParse(identity.FindFirst(UserTypeIdClaim)?.Value, out userTypeId))
+            {
+                ClearAuthenticationSession(context.Session);
+                return false;
+            }
+
+            context.Session["UserId"] = userId;
+            context.Session["UserName"] = identity.Name ?? string.Empty;
+            context.Session["UserTypeId"] = userTypeId;
+
+            int vendorId;
+            string vendorIdValue = identity.FindFirst(VendorIdClaim)?.Value;
+            context.Session["VendorId"] = int.TryParse(vendorIdValue, out vendorId)
+                ? (object)vendorId
+                : null;
+
+            return true;
+        }
+
+        private static void ClearAuthenticationSession(HttpSessionStateBase session)
+        {
+            session["UserId"] = null;
+            session["UserName"] = null;
+            session["UserTypeId"] = null;
+            session["VendorId"] = null;
+        }
+
+        public static void SignOut(HttpContextBase context)
+        {
+            context.GetOwinContext().Authentication.SignOut(
+                DefaultAuthenticationTypes.ApplicationCookie,
+                DefaultAuthenticationTypes.ExternalCookie);
         }
     }
 }
