@@ -1,4 +1,4 @@
-﻿// ============================================================
+// ============================================================
 // OWIN STARTUP - Google OAuth configuration
 // Client ID and Client Secret come from Web.secrets.config
 // (keys: GoogleClientId and GoogleClientSecret).
@@ -13,6 +13,7 @@ using System.Security.Claims;
 using System.Threading.Tasks;
 using Microsoft.AspNet.Identity;
 using Microsoft.Owin;
+using Microsoft.Owin.Host.SystemWeb;
 using Microsoft.Owin.Logging;
 using Microsoft.Owin.Security;
 using Microsoft.Owin.Security.Cookies;
@@ -48,8 +49,9 @@ namespace TourwebsiteFYP
                 CookieName = ".NEXVOY.Auth",
                 CookiePath = "/",
                 CookieHttpOnly = true,
-                CookieSecure = CookieSecureOption.Always,
+                CookieSecure = CookieSecureOption.SameAsRequest,
                 CookieSameSite = SameSiteMode.Lax,
+                CookieManager = new SystemWebCookieManager(),
                 ExpireTimeSpan = TimeSpan.FromDays(14),
                 SlidingExpiration = true,
                 LoginPath = new PathString("/Login/Index")
@@ -64,8 +66,9 @@ namespace TourwebsiteFYP
                 CookieName = ".AspNet.ExternalCookie",
                 CookiePath = "/",
                 CookieHttpOnly = true,
-                CookieSecure = CookieSecureOption.Always,
+                CookieSecure = CookieSecureOption.SameAsRequest,
                 CookieSameSite = SameSiteMode.Lax,
+                CookieManager = new SystemWebCookieManager(),
                 ExpireTimeSpan = TimeSpan.FromMinutes(5),
                 SlidingExpiration = false
             });
