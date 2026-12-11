@@ -1,6 +1,7 @@
 Web.config
 Web.secrets.config
 Web.Release.config
+Web.machineKey.config
 .vs/
 bin/
 obj/

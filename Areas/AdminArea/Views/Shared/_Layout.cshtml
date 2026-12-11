@@ -1521,30 +1521,7 @@
                         </ul>
                     }
 
-                    <!--  ACCOMMODATION (Admin only)  -->
-                    @if (isAdmin)
-                    {
-                        <div class="nav-section-label">Accommodation</div>
-                        <ul class="sidebar-nav">
-                            <li class="nav-item @(ViewBag.ActiveMenu == "Hotels" ? "open" : "")" id="menu-hotels">
-                                <a href="#" class="nav-link" onclick="toggleMenu('menu-hotels'); return false;">
-                                    <i class="bi bi-building nav-icon"></i>
-                                    <span>Hotels</span>
-                                    <i class="bi bi-chevron-down nav-arrow"></i>
-                                </a>
-                                <ul class="nav-treeview">
-                                    <li class="nav-item">
-                                        <a href="@Url.Action("Index","ManageHotels", new { area = "AdminArea" })"
-                                           class="nav-link @(ViewBag.ActivePage == "Hotels" ? "active" : "")">Hotels</a>
-                                    </li>
-                                    <li class="nav-item">
-                                        <a href="@Url.Action("Index","ManageHotelImages", new { area = "AdminArea" })"
-                                           class="nav-link @(ViewBag.ActivePage == "HotelImages" ? "active" : "")">Hotel Images</a>
-                                    </li>
-                                </ul>
-                            </li>
-                        </ul>
-                    }
+                   
 
                     <!--  ACCOUNT (all roles)  -->
                     <div class="nav-section-label">Account</div>
