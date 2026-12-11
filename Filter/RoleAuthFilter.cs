@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Linq;
 using System.Web;
 using System.Web.Mvc;
@@ -34,6 +35,12 @@ namespace TourwebsiteFYP.Filter
             // Not logged in  handled by SessionAuthFilter; redirect to login.
             if (!isAuthenticated || session == null || session["UserId"] == null)
             {
+                var req = filterContext.HttpContext?.Request;
+                bool hasAuthCookie = req?.Cookies?[".NEXVOY.Auth"] != null;
+                bool owinAuth = filterContext.HttpContext?.User?.Identity?.IsAuthenticated ?? false;
+                Trace.TraceWarning(
+                    "[Auth] RoleAuthFilter redirect to Login: path={0} hasAuthCookie={1} owinAuth={2} hasSession={3} restoreOk={4}",
+                    req?.Url?.AbsolutePath ?? "", hasAuthCookie, owinAuth, session != null, isAuthenticated);
                 filterContext.Result = new RedirectResult("/Login/Index");
                 return;
             }

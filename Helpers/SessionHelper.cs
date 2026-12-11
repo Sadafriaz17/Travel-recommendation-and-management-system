@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Security.Claims;
 using System.Web;
 using Microsoft.AspNet.Identity;
@@ -90,15 +91,34 @@ namespace TourwebsiteFYP.Helpers
 
         public static bool RestoreSession(HttpContextBase context)
         {
-            if (context?.Session == null)
+            bool hasSession = context?.Session != null;
+            bool hasAuthCookie = context?.Request?.Cookies?[".NEXVOY.Auth"] != null;
+            bool hadSessionUserId = hasSession && context.Session["UserId"] != null;
+            string path = context?.Request?.Url?.AbsolutePath ?? "";
+
+            if (!hasSession)
             {
+                if (hasAuthCookie)
+                {
+                    Trace.TraceWarning(
+                        "[Auth] RestoreSession failed (no Session): path={0} hasAuthCookie=True",
+                        path);
+                }
                 return false;
             }
 
             var identity = context.GetOwinContext().Authentication.User?.Identity as ClaimsIdentity;
-            if (identity == null || !identity.IsAuthenticated
-                || identity.AuthenticationType != DefaultAuthenticationTypes.ApplicationCookie)
+            bool owinAuthenticated = identity != null && identity.IsAuthenticated;
+            string authType = identity?.AuthenticationType ?? "none";
+
+            if (!owinAuthenticated || authType != DefaultAuthenticationTypes.ApplicationCookie)
             {
+                if (hasAuthCookie || hadSessionUserId)
+                {
+                    Trace.TraceWarning(
+                        "[Auth] RestoreSession rejected OWIN identity: path={0} hasAuthCookie={1} owinAuth={2} authType={3} hadSessionUserId={4}",
+                        path, hasAuthCookie, owinAuthenticated, authType, hadSessionUserId);
+                }
                 ClearAuthenticationSession(context.Session);
                 return false;
             }
@@ -108,6 +128,9 @@ namespace TourwebsiteFYP.Helpers
             if (!int.TryParse(identity.FindFirst(ClaimTypes.NameIdentifier)?.Value, out userId)
                 || !int.TryParse(identity.FindFirst(UserTypeIdClaim)?.Value, out userTypeId))
             {
+                Trace.TraceWarning(
+                    "[Auth] RestoreSession failed (missing/invalid claims): path={0} hasAuthCookie={1} owinAuth=True",
+                    path, hasAuthCookie);
                 ClearAuthenticationSession(context.Session);
                 return false;
             }

@@ -1,6 +1,6 @@
 using System;
-using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Web;
 using System.Web.Mvc;
@@ -30,8 +30,14 @@ namespace TourwebsiteFYP.Filter
             var session = filterContext.HttpContext?.Session;
             if (!isAuthenticated || session == null || session["UserId"] == null)
             {
-                string returnUrl = null;
                 var req = filterContext.HttpContext?.Request;
+                bool hasAuthCookie = req?.Cookies?[".NEXVOY.Auth"] != null;
+                bool owinAuth = filterContext.HttpContext?.User?.Identity?.IsAuthenticated ?? false;
+                Trace.TraceWarning(
+                    "[Auth] SessionAuthFilter redirect to Login: path={0} hasAuthCookie={1} owinAuth={2} hasSession={3} restoreOk={4}",
+                    req?.Url?.AbsolutePath ?? "", hasAuthCookie, owinAuth, session != null, isAuthenticated);
+
+                string returnUrl = null;
                 if (req != null && string.Equals(req.HttpMethod, "GET", StringComparison.OrdinalIgnoreCase) && req.Url != null)
                 {
                     returnUrl = req.Url.PathAndQuery;
