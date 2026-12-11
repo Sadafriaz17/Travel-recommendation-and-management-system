@@ -344,16 +344,31 @@
 
     /* ---------------- Response normalisation ---------------- */
 
-    function itemToRow(item, sourceArray) {
+    function findProductMatch(productMatches, itemName) {
+        if (!isObject(productMatches) || !itemName) return null;
+        if (productMatches[itemName]) return productMatches[itemName];
+        var target = safeString(itemName).trim().toLowerCase();
+        var keys = Object.keys(productMatches);
+        for (var i = 0; i < keys.length; i++) {
+            if (keys[i].trim().toLowerCase() === target) {
+                return productMatches[keys[i]];
+            }
+        }
+        return null;
+    }
+
+    function itemToRow(item, sourceArray, productMatches) {
         if (item == null) return null;
         if (typeof item === 'string' || typeof item === 'number') {
+            var strName = safeString(item);
             return {
-                name: safeString(item),
+                name: strName,
                 quantity: '1',
                 priority: '',
                 group: 'Other',
                 confidence: null,
-                source: sourceArray
+                source: sourceArray,
+                productMatch: findProductMatch(productMatches, strName)
             };
         }
         if (typeof item !== 'object') return null;
@@ -364,8 +379,9 @@
         );
         if (!name) { log('Dropping item with no name:', item); return null; }
 
+        var cleanName = safeString(name);
         return {
-            name: safeString(name),
+            name: cleanName,
             quantity: safeString(firstAvailable(item.quantity, item.qty, item.amount, '1')),
             priority: safeString(firstAvailable(
                 item.priority, item.importance,
@@ -375,7 +391,8 @@
                 item.display_group, item.category, item.group, 'Other'
             )),
             confidence: item.confidence != null ? item.confidence : null,
-            source: sourceArray
+            source: sourceArray,
+            productMatch: findProductMatch(productMatches, cleanName)
         };
     }
 
@@ -447,10 +464,12 @@
         var itemsByGroup = {};
         var total = 0;
 
+        var productMatches = isObject(data.product_matches) ? data.product_matches : null;
+
         function pushItems(list, sourceKey) {
             if (!isArray(list)) return;
             list.forEach(function (it) {
-                var row = itemToRow(it, sourceKey);
+                var row = itemToRow(it, sourceKey, productMatches);
                 if (!row) return;
                 if (!itemsByGroup[row.group]) itemsByGroup[row.group] = [];
                 itemsByGroup[row.group].push(row);
@@ -617,6 +636,21 @@
             wrap.appendChild(tb);
         }
 
+        // Travel Store CTA
+        var storeUrl = (typeof window !== 'undefined' && window.NV_TRAVEL_STORE_URL)
+            ? window.NV_TRAVEL_STORE_URL
+            : '/Product';
+        var cta = document.createElement('div');
+        cta.className = 'travel-store-cta';
+        cta.innerHTML =
+            '<div>' +
+            '<h3>Looking for More Travel Essentials?</h3>' +
+            '<p>Explore our Travel Store to discover more products and travel essentials available in NexVoy.</p>' +
+            '</div>' +
+            '<a href="' + esc(storeUrl) + '" class="travel-store-btn">' +
+            '<i class="fas fa-store"></i> Explore Travel Store</a>';
+        wrap.appendChild(cta);
+
         var area = q('#aiResults');
         if (area) { area.classList.add('active'); area.style.display = 'block'; }
         updateProgress();
@@ -626,7 +660,95 @@
         }, 100);
     }
 
+    function addToCartFromPacking(btn, productId) {
+        if (!btn || !productId) return;
+        btn.disabled = true;
+        var origHtml = btn.innerHTML;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Adding...';
+
+        fetch('/Cart/AddToCart', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+            body: 'productId=' + encodeURIComponent(productId) + '&quantity=1'
+        }).then(function (r) { return r.json(); })
+          .then(function (res) {
+              if (res && res.redirect) {
+                  window.location.href = res.redirect;
+                  return;
+              }
+              if (res && res.success) {
+                  btn.innerHTML = '<i class="fas fa-check"></i> Added';
+                  var badge = document.getElementById('navCartCount');
+                  if (badge && res.cartCount != null) {
+                      badge.textContent = res.cartCount;
+                      badge.style.display = res.cartCount > 0 ? 'inline-flex' : 'none';
+                  }
+                  setTimeout(function () {
+                      btn.innerHTML = origHtml;
+                      btn.disabled = false;
+                  }, 1800);
+              } else {
+                  btn.innerHTML = origHtml;
+                  btn.disabled = false;
+              }
+          }).catch(function () {
+              btn.innerHTML = origHtml;
+              btn.disabled = false;
+          });
+    }
+
+    function buildMatchBar(match) {
+        if (!match) return null;
+        var bar = document.createElement('div');
+        if (match.available && match.product) {
+            var p = match.product;
+            bar.className = 'pack-match-bar is-available';
+            var imgSrc = p.imageUrl || '/Images/background.jpg';
+            var imgTag = p.webpImageUrl
+                ? '<picture><source type="image/webp" srcset="' + esc(p.webpImageUrl) + '" />' +
+                  '<img class="pack-match-thumb" src="' + esc(imgSrc) + '" alt="' + esc(p.productName) + '" loading="lazy" onerror="this.onerror=null;this.src=\'/Images/background.jpg\';" /></picture>'
+                : '<img class="pack-match-thumb" src="' + esc(imgSrc) + '" alt="' + esc(p.productName) + '" loading="lazy" onerror="this.onerror=null;this.src=\'/Images/background.jpg\';" />';
+
+            bar.innerHTML =
+                '<div class="pack-match-prod">' +
+                    imgTag +
+                    '<div class="pack-match-info">' +
+                        '<div class="pack-match-name">' + esc(p.productName) + '</div>' +
+                        '<div class="pack-match-meta">' +
+                            '<span class="pack-match-price">$' + esc(p.formattedPrice || p.price) + '</span>' +
+                            '<span class="pack-badge-available"><i class="fas fa-check-circle"></i> Available in NexVoy</span>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="pack-match-actions">' +
+                    '<a class="pack-btn-view" href="' + esc(p.detailsUrl || ('/Product/Details/' + p.productId)) + '">' +
+                        '<i class="fas fa-eye"></i> View Details</a>' +
+                    '<button type="button" class="pack-btn-cart">' +
+                        '<i class="fas fa-cart-plus"></i> Add to Cart</button>' +
+                '</div>';
+
+            var cartBtn = bar.querySelector('.pack-btn-cart');
+            if (cartBtn) {
+                cartBtn.addEventListener('click', function () {
+                    addToCartFromPacking(cartBtn, p.productId);
+                });
+            }
+            return bar;
+        }
+
+        bar.className = 'pack-match-bar is-unavailable';
+        bar.innerHTML =
+            '<span class="pack-badge-unavailable">' +
+                '<i class="fas fa-store-slash"></i> Not Available in Our Store' +
+            '</span>';
+        return bar;
+    }
+
     function makeCheckItem(item) {
+        var card = document.createElement('div');
+        card.className = 'check-item-card';
+
         var div = document.createElement('div');
         div.className = 'check-item';
         div.dataset.packed = 'false';
@@ -659,13 +781,17 @@
         });
 
         div.querySelector('.item-delete').addEventListener('click', function () {
-            var sec = div.closest('.category-section');
-            div.remove();
+            var sec = card.closest('.category-section');
+            card.remove();
             if (sec) updateCount(sec);
             updateProgress();
         });
 
-        return div;
+        card.appendChild(div);
+        var matchBar = buildMatchBar(item.productMatch);
+        if (matchBar) card.appendChild(matchBar);
+
+        return card;
     }
 
     function updateCount(sec) {

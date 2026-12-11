@@ -409,6 +409,7 @@
     <Compile Include="Services\SafepayDbHelper.cs" />
     <Compile Include="Services\SafepayService.cs" />
     <Compile Include="Services\PackingAssistantService.cs" />
+    <Compile Include="Services\ProductRecommendationService.cs" />
     <Compile Include="Services\TourPlannerService.cs" />
   </ItemGroup>
   <ItemGroup>

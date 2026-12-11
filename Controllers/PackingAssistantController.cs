@@ -22,6 +22,9 @@ namespace TourwebsiteFYP.Controllers
         private readonly PackingAssistantService _service =
             new PackingAssistantService();
 
+        private readonly ProductRecommendationService _productRecs =
+            new ProductRecommendationService();
+
         private static readonly string[] AgeGroups =
             { "Child", "Teen", "Young Adult", "Adult", "Senior" };
 
@@ -325,6 +328,8 @@ namespace TourwebsiteFYP.Controllers
                 if (mlCount + essCount + extraCount == 0)
                     return Reply(false, "The API returned no packing items for this trip. Please check the city and country, or try different dates.");
 
+                AttachProductMatches(data);
+
                 return Reply(true, null, data);
             }
             catch (Exception ex)
@@ -413,6 +418,40 @@ namespace TourwebsiteFYP.Controllers
         {
             JArray arr = data[key] as JArray;
             return arr == null ? 0 : arr.Count;
+        }
+
+        private void AttachProductMatches(JObject data)
+        {
+            try
+            {
+                var itemNames = new List<string>();
+                foreach (string key in new[] { "ml_items", "essentials", "extra_weather_suggestions" })
+                {
+                    var arr = data[key] as JArray;
+                    if (arr == null) continue;
+
+                    foreach (JToken token in arr)
+                    {
+                        if (token.Type == JTokenType.String)
+                        {
+                            string s = token.ToString();
+                            if (!string.IsNullOrWhiteSpace(s)) itemNames.Add(s);
+                        }
+                        else if (token is JObject obj)
+                        {
+                            string name = (obj["name"] ?? obj["item"] ?? obj["item_name"] ?? obj["label"] ?? obj["product"])?.ToString();
+                            if (!string.IsNullOrWhiteSpace(name)) itemNames.Add(name);
+                        }
+                    }
+                }
+
+                var matches = _productRecs.MatchItems(itemNames, Url, Server);
+                data["product_matches"] = JObject.FromObject(matches);
+            }
+            catch (Exception ex)
+            {
+                Trace.TraceWarning("[PackingAssistant] Product matching skipped: " + ex.GetType().Name);
+            }
         }
 
         private static void Log(string message)
